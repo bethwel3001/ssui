@@ -4,6 +4,7 @@ import { WebSocketService } from './websocket.service';
 import { RoomStoreService } from './room-store.service';
 import { ToastService } from './toast.service';
 import { NetworkSyncService } from './network-sync.service';
+import { playPopSound } from '../utils/sound.util';
 
 @Injectable({
   providedIn: 'root'
@@ -25,9 +26,9 @@ export class QnaStoreService {
   readonly sort = signal<QuestionSort>('upvotes');
 
   private readonly UPVOTED_KEY = 'ssui_upvoted_ids';
-  private readonly POLL_KEY = 'ssui_poll_vote';
+  private readonly POLL_VOTES_KEY = 'ssui_poll_votes';
   readonly userUpvotedIds = signal<Set<string>>(this.loadUpvotedSet());
-  readonly userVotedOptionId = signal<string | null>(this.loadPollVote());
+  readonly userPollVotes = signal<Record<string, string>>(this.loadPollVotes());
 
   // Questions for current active room
   readonly activeRoomQuestions = computed(() => {
@@ -40,7 +41,14 @@ export class QnaStoreService {
   readonly activeRoomPoll = computed(() => {
     const room = this.roomStore.activeRoom();
     if (!room) return null;
-    return this.polls().find(p => p.roomCode === room.code) || null;
+    return this.polls().find(p => p.roomCode === room.code && p.isActive) || null;
+  });
+
+  // Option voted by current user in the active room's poll
+  readonly userVotedOptionId = computed(() => {
+    const poll = this.activeRoomPoll();
+    if (!poll) return null;
+    return this.userPollVotes()[poll.id] ?? null;
   });
 
   // Metrics for active room
@@ -122,9 +130,19 @@ export class QnaStoreService {
     localStorage.setItem(this.UPVOTED_KEY, JSON.stringify(Array.from(set)));
   }
 
-  private loadPollVote(): string | null {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem(this.POLL_KEY);
+  private loadPollVotes(): Record<string, string> {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = localStorage.getItem(this.POLL_VOTES_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private savePollVotes(votes: Record<string, string>) {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(this.POLL_VOTES_KEY, JSON.stringify(votes));
   }
 
   async askQuestion(content: string, author: string, category: Question['category']) {
@@ -146,7 +164,7 @@ export class QnaStoreService {
     const newQuestion: Question = {
       id: 'q-' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
       roomCode: currentRoom.code,
-      author: author.trim() || 'Anonymous',
+      author: author.trim() || this.roomStore.participant.name,
       content: trimmed,
       category,
       upvotes: 1,
@@ -157,6 +175,7 @@ export class QnaStoreService {
 
     // 1. OPTIMISTIC UI UPDATE: Immediately append to local UI signal so user sees it instantly
     this.questions.update(prev => [newQuestion, ...prev]);
+    playPopSound();
 
     // Record author's initial upvote
     const upvoted = new Set(this.userUpvotedIds());
@@ -192,6 +211,7 @@ export class QnaStoreService {
       updatedQuestions = this.questions().map(q =>
         q.id === questionId ? { ...q, upvotes: q.upvotes + 1 } : q
       );
+      playPopSound();
     }
 
     this.userUpvotedIds.set(upvoted);
@@ -208,6 +228,7 @@ export class QnaStoreService {
 
   toggleAnswered(questionId: string) {
     const currentRoom = this.roomStore.activeRoom();
+    if (!currentRoom) return;
     let newStatus = false;
 
     this.questions.update(prev =>
@@ -222,8 +243,9 @@ export class QnaStoreService {
 
     const sent = this.wsService.send('mark_answered', { 
       questionId, 
-      roomCode: currentRoom?.code || '',
-      isAnswered: newStatus 
+      roomCode: currentRoom.code,
+      isAnswered: newStatus,
+      hostKey: this.roomStore.getHostKey(currentRoom.code)
     });
 
     if (sent) {
@@ -232,37 +254,80 @@ export class QnaStoreService {
   }
 
   togglePinned(questionId: string) {
+    const currentRoom = this.roomStore.activeRoom();
+    if (!currentRoom) return;
+    let nextPinned = false;
+
     this.questions.update(prev =>
-      prev.map(q => q.id === questionId ? { ...q, isPinned: !q.isPinned } : q)
+      prev.map(q => {
+        if (q.id === questionId) {
+          nextPinned = !q.isPinned;
+          return { ...q, isPinned: nextPinned };
+        }
+        return q;
+      })
     );
+
+    this.wsService.send('pin_question', {
+      questionId,
+      roomCode: currentRoom.code,
+      isPinned: nextPinned,
+      hostKey: this.roomStore.getHostKey(currentRoom.code)
+    });
   }
 
   deleteQuestion(questionId: string) {
     const currentRoom = this.roomStore.activeRoom();
+    if (!currentRoom) return;
     this.questions.update(prev => prev.filter(q => q.id !== questionId));
     
     this.wsService.send('delete_question', { 
       questionId, 
-      roomCode: currentRoom?.code || '' 
+      roomCode: currentRoom.code,
+      hostKey: this.roomStore.getHostKey(currentRoom.code)
     });
     this.toastService.info('Question removed.');
   }
 
+  createPoll(question: string, options: string[]) {
+    const currentRoom = this.roomStore.activeRoom();
+    if (!currentRoom) return;
+
+    const cleanOptions = options.map(o => o.trim()).filter(Boolean);
+    if (!question.trim() || cleanOptions.length < 2) {
+      this.toastService.error('Enter a poll question and at least 2 options.');
+      return;
+    }
+
+    const sent = this.wsService.send('create_poll', {
+      roomCode: currentRoom.code,
+      question: question.trim(),
+      options: cleanOptions,
+      hostKey: this.roomStore.getHostKey(currentRoom.code)
+    });
+
+    if (sent) {
+      this.toastService.success('Live poll published.');
+    }
+  }
+
   votePoll(optionId: string) {
     const currentRoom = this.roomStore.activeRoom();
+    const activePoll = this.activeRoomPoll();
+    if (!currentRoom || !activePoll) return;
+
     if (this.userVotedOptionId()) {
       this.toastService.info('You have already submitted your response to this poll.');
       return;
     }
 
-    this.userVotedOptionId.set(optionId);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(this.POLL_KEY, optionId);
-    }
+    const updatedVotes = { ...this.userPollVotes(), [activePoll.id]: optionId };
+    this.userPollVotes.set(updatedVotes);
+    this.savePollVotes(updatedVotes);
 
     this.polls.update(list =>
       list.map(p => {
-        if (p.options.some(o => o.id === optionId)) {
+        if (p.id === activePoll.id && p.options.some(o => o.id === optionId)) {
           return {
             ...p,
             totalVotes: p.totalVotes + 1,
@@ -274,7 +339,7 @@ export class QnaStoreService {
     );
 
     const sent = this.wsService.send('vote_poll', { 
-      roomCode: currentRoom?.code || '', 
+      roomCode: currentRoom.code, 
       optionId 
     });
 
@@ -323,6 +388,15 @@ export class QnaStoreService {
         }
         break;
       }
+      case 'pin_question': {
+        const { questionId, isPinned } = msg.payload || {};
+        if (questionId) {
+          this.questions.update(prev =>
+            prev.map(q => q.id === questionId ? { ...q, isPinned: !!isPinned } : q)
+          );
+        }
+        break;
+      }
       case 'delete_question': {
         const { questionId } = msg.payload || {};
         if (questionId) {
@@ -330,12 +404,22 @@ export class QnaStoreService {
         }
         break;
       }
+      case 'create_poll': {
+        const poll = msg.payload?.poll as Poll | undefined;
+        if (poll && poll.id) {
+          this.polls.update(list => [
+            poll,
+            ...list.filter(p => p.roomCode !== poll.roomCode)
+          ]);
+        }
+        break;
+      }
       case 'vote_poll': {
-        const { optionId } = msg.payload || {};
+        const { pollId, optionId } = msg.payload || {};
         if (optionId) {
           this.polls.update(list =>
             list.map(p => {
-              if (p.options.some(o => o.id === optionId)) {
+              if ((!pollId || p.id === pollId) && p.options.some(o => o.id === optionId)) {
                 return {
                   ...p,
                   totalVotes: p.totalVotes + 1,
@@ -352,7 +436,6 @@ export class QnaStoreService {
         this.isLoadingQuestions.set(false);
         const errMessage = msg.payload?.message || 'Error communicating with backend.';
         this.questionError.set(errMessage);
-        this.toastService.error(errMessage);
         break;
       }
     }
