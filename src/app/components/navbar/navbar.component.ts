@@ -2,6 +2,7 @@ import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RoomStoreService } from '../../services/room-store.service';
 import { WebSocketService } from '../../services/websocket.service';
+import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-navbar',
@@ -11,16 +12,26 @@ import { WebSocketService } from '../../services/websocket.service';
     <div class="navbar-wrapper">
       <nav class="navbar-pill">
         <!-- Logo: Clean, Upright (No Italics), Bold -->
-        <div class="logo-wrap" (click)="roomStore.leaveRoom()" title="ssui! Home">
+        <div class="logo-wrap" (click)="goHome()" title="ssui! Home">
           <span class="logo-text">ssui</span><span class="logo-dot">!</span>
         </div>
 
-        <!-- Center Nav Links (Home view) -->
+        <!-- Center Nav Links -->
         @if (!roomStore.activeRoom()) {
           <div class="nav-center">
-            <a href="#explore-rooms" class="nav-pill-link">Rooms</a>
-            <a href="#how-it-works" class="nav-pill-link">How it works</a>
-            <a href="#explore-rooms" class="nav-pill-link">Community</a>
+            <button
+              type="button"
+              class="nav-pill-link"
+              (click)="scrollToSection('how-it-works')">
+              How it works
+            </button>
+            <button
+              type="button"
+              class="nav-pill-link"
+              [class.active]="roomStore.selectedCategory() === 'All' && !roomStore.notFoundState()"
+              (click)="browseCategory('All')">
+              Rooms
+            </button>
           </div>
         } @else {
           <!-- In-Room Active Breadcrumb -->
@@ -30,17 +41,24 @@ import { WebSocketService } from '../../services/websocket.service';
           </div>
         }
 
-        <!-- Right Action Area (Clean & Not Repetitive) -->
+        <!-- Right Action Area -->
         <div class="nav-right">
-          @if (roomStore.activeRoom()) {
-            <!-- In-Room Exit Button -->
+          @if (roomStore.activeRoom(); as room) {
+            <button type="button" class="btn-copy-nav" (click)="copyInvite(room.code)" title="Copy direct room invite link">
+              <span>Invite</span>
+            </button>
             <button type="button" class="btn-exit" (click)="roomStore.leaveRoom()">
               <span>Exit Room</span>
             </button>
           } @else {
-            <!-- Explore Anchor CTA -->
-            <a href="#explore-rooms" class="btn-pill-action">
-              <span>Explore</span>
+            <!-- Open Source GitHub CTA -->
+            <a
+              href="https://github.com/bethwel3001/ssui"
+              target="_blank"
+              rel="noopener"
+              class="btn-pill-action"
+              title="View ssui! source code on GitHub">
+              <span>GitHub</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="7" y1="17" x2="17" y2="7"></line>
                 <polyline points="7 7 17 7 17 17"></polyline>
@@ -121,14 +139,13 @@ import { WebSocketService } from '../../services/websocket.service';
     .nav-center {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .nav-pill-link {
       font-size: 13px;
       font-weight: 500;
       color: var(--text-muted);
-      text-decoration: none;
       padding: 6px 14px;
       border-radius: var(--radius-full);
       transition: all 0.15s ease;
@@ -136,6 +153,11 @@ import { WebSocketService } from '../../services/websocket.service';
       &:hover {
         color: var(--text-main);
         background-color: var(--bg-subtle);
+      }
+
+      &.active {
+        color: var(--text-main);
+        font-weight: 600;
       }
     }
 
@@ -169,17 +191,36 @@ import { WebSocketService } from '../../services/websocket.service';
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 16px;
+      padding: 7px 15px;
       border-radius: var(--radius-full);
       background-color: var(--accent-black);
       color: var(--text-white);
-      font-size: 13px;
-      font-weight: 600;
       text-decoration: none;
-      transition: background-color 0.15s ease;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.16s var(--ease-spring);
 
       &:hover {
         background-color: var(--accent-black-hover);
+      }
+
+      &:active {
+        transform: scale(0.96);
+      }
+    }
+
+    .btn-copy-nav {
+      padding: 6px 13px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background-color: var(--bg-subtle);
       }
     }
 
@@ -236,6 +277,41 @@ import { WebSocketService } from '../../services/websocket.service';
 export class NavbarComponent {
   roomStore = inject(RoomStoreService);
   wsService = inject(WebSocketService);
+  private toastService = inject(ToastService);
 
   @Output() openSettings = new EventEmitter<void>();
+
+  goHome() {
+    this.roomStore.leaveRoom();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  browseCategory(cat: 'All' | 'Tech' | 'Product' | 'Community') {
+    this.roomStore.selectedCategory.set(cat);
+    if (this.roomStore.notFoundState()) {
+      this.roomStore.dismissNotFound();
+    }
+    this.scrollToSection('explore-rooms');
+  }
+
+  scrollToSection(id: string) {
+    if (this.roomStore.notFoundState()) {
+      this.roomStore.dismissNotFound();
+    }
+    if (typeof document !== 'undefined') {
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      }, 20);
+    }
+  }
+
+  copyInvite(roomCode: string) {
+    if (typeof window === 'undefined' || !navigator.clipboard) return;
+    const url = `${window.location.origin}/?room=${encodeURIComponent(roomCode)}`;
+    navigator.clipboard.writeText(url).then(() => {
+      this.toastService.success(`Copied invite link for #${roomCode}`);
+    }).catch(() => {});
+  }
 }
