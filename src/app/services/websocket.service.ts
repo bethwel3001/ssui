@@ -10,6 +10,7 @@ export class WebSocketService {
   private toastService = inject(ToastService);
   private socket: WebSocket | null = null;
   private reconnectTimer: any = null;
+  private notifyOnConnect = false;
   private readonly STORAGE_KEY = 'ssui_ws_endpoint';
 
   // Signals
@@ -23,14 +24,28 @@ export class WebSocketService {
 
   constructor() {
     const endpoint = this.loadEndpoint();
-    if (endpoint && endpoint.startsWith('wss://')) {
+    if (this.isValidEndpoint(endpoint)) {
       this.connect(endpoint);
     }
   }
 
+  private isValidEndpoint(url: string): boolean {
+    return url.startsWith('wss://') || url.startsWith('ws://');
+  }
+
+  private getDefaultWsEndpoint(): string {
+    if (typeof window === 'undefined') return '';
+    if (window.location.port === '4200') {
+      return 'ws://localhost:8080';
+    }
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${protocol}://${window.location.host}`;
+  }
+
   private loadEndpoint(): string {
     if (typeof window === 'undefined') return '';
-    return localStorage.getItem(this.STORAGE_KEY) || '';
+    const saved = localStorage.getItem(this.STORAGE_KEY);
+    return saved !== null ? saved : this.getDefaultWsEndpoint();
   }
 
   saveEndpoint(url: string) {
@@ -40,10 +55,12 @@ export class WebSocketService {
     }
     this.wsUrl.set(trimmed);
 
-    if (trimmed.startsWith('wss://')) {
+    if (this.isValidEndpoint(trimmed)) {
+      this.notifyOnConnect = true;
       this.toastService.info('Connecting to real-time server...');
       this.connect(trimmed);
     } else {
+      this.notifyOnConnect = false;
       this.disconnect();
       this.status.set('disconnected');
     }
@@ -54,16 +71,22 @@ export class WebSocketService {
     this.status.set('connecting');
 
     try {
-      this.socket = new WebSocket(url);
+      const socket = new WebSocket(url);
+      this.socket = socket;
 
-      this.socket.onopen = () => {
+      socket.onopen = () => {
+        if (this.socket !== socket) return;
         this.status.set('connected');
-        this.toastService.success('Connected to live discussion network.');
+        if (this.notifyOnConnect) {
+          this.notifyOnConnect = false;
+          this.toastService.success('Connected to live discussion network.');
+        }
         // Request active rooms list on connection
         this.send('list_rooms', {});
       };
 
-      this.socket.onmessage = (event) => {
+      socket.onmessage = (event) => {
+        if (this.socket !== socket) return;
         try {
           const parsed: WebSocketMessage = JSON.parse(event.data);
           this.messageSubject.next(parsed);
@@ -72,7 +95,8 @@ export class WebSocketService {
         }
       };
 
-      this.socket.onclose = () => {
+      socket.onclose = () => {
+        if (this.socket !== socket) return;
         if (this.status() === 'connected') {
           this.toastService.error('Connection closed.');
         }
@@ -80,10 +104,11 @@ export class WebSocketService {
         this.scheduleReconnect(url);
       };
 
-      this.socket.onerror = () => {
+      socket.onerror = () => {
+        if (this.socket !== socket) return;
         this.status.set('disconnected');
         this.toastService.error('Failed to reach real-time server.');
-        this.socket?.close();
+        socket.close();
       };
     } catch (err: any) {
       this.status.set('disconnected');
@@ -98,7 +123,9 @@ export class WebSocketService {
       this.reconnectTimer = null;
     }
     if (this.socket) {
-      this.socket.close();
+      const prev = this.socket;
+      this.socket = null;
+      prev.close();
     }
   }
 
@@ -123,7 +150,7 @@ export class WebSocketService {
   }
 
   private scheduleReconnect(url: string) {
-    if (this.reconnectTimer || !url.startsWith('wss://')) return;
+    if (this.reconnectTimer || !this.isValidEndpoint(url)) return;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (this.status() !== 'connected') {
