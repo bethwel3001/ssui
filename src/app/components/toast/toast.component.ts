@@ -67,8 +67,27 @@ import { ToastService } from '../../services/toast.service';
       background-color: #10B981;
     }
 
-    .toast-error .toast-indicator {
-      background-color: #EF4444;
+    .toast-error {
+      background: #7F1D1D;
+      border-color: #991B1B;
+      box-shadow: 0 10px 28px rgba(127, 29, 29, 0.28);
+
+      .toast-indicator {
+        background-color: #FCA5A5;
+      }
+
+      .toast-message {
+        color: #FEF2F2;
+      }
+
+      .toast-close {
+        color: #FECACA;
+
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.14);
+          color: #FFFFFF;
+        }
+      }
     }
 
     .toast-message {
