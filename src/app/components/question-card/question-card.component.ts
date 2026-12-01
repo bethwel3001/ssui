@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Question } from '../../models/qna.model';
 import { QnaStoreService } from '../../services/qna-store.service';
 import { RoomStoreService } from '../../services/room-store.service';
+import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 
 @Component({
   selector: 'app-question-card',
@@ -29,7 +30,14 @@ import { RoomStoreService } from '../../services/room-store.service';
         <div class="card-content">
           <div class="meta-row">
             <div class="author-meta">
-              <span class="avatar">{{ question.author.charAt(0).toUpperCase() }}</span>
+              @let av = avatarStyle();
+              <span
+                class="avatar"
+                [style.background-color]="av.bg"
+                [style.color]="av.text"
+                [style.border-color]="av.border">
+                {{ initials() }}
+              </span>
               <span class="author-name">{{ question.author }}</span>
               <span class="dot">•</span>
               <span class="time">{{ formatTime(question.createdAt) }}</span>
@@ -91,19 +99,22 @@ import { RoomStoreService } from '../../services/room-store.service';
       border-radius: var(--radius-lg);
       margin-bottom: 12px;
       box-shadow: var(--shadow-sm);
-      transition: border-color 0.15s ease;
+      animation: questionPopIn 0.2s var(--ease-out-quint) both;
+      transition: border-color 0.14s ease, transform 0.16s var(--ease-out-quint), box-shadow 0.16s ease, opacity 0.16s ease;
 
       &:hover {
         border-color: #D4D4D8;
+        box-shadow: var(--shadow-card);
       }
 
       &.pinned {
-        border-color: #CBD5E1;
-        background-color: #FCFCFD;
+        border-color: #FCD34D;
+        background-color: #FFFDF7;
       }
 
       &.answered {
-        opacity: 0.85;
+        border-left: 3px solid var(--accent-green);
+        opacity: 0.88;
       }
     }
 
@@ -125,21 +136,28 @@ import { RoomStoreService } from '../../services/room-store.service';
       border: 1px solid var(--border-subtle);
       background-color: var(--bg-app);
       color: var(--text-muted);
-      transition: all 0.15s ease;
+      transition: transform 0.22s var(--ease-spring), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 
       &:hover {
         background-color: var(--bg-subtle);
         border-color: #A1A1AA;
         color: var(--text-main);
+        transform: translateY(-1px);
+      }
+
+      &:active {
+        transform: scale(0.92);
       }
 
       &.active {
         background-color: var(--accent-black);
         border-color: var(--accent-black);
         color: var(--text-white);
+        animation: upvotePop 0.22s var(--ease-spring);
 
         .chevron {
           stroke: var(--accent-gold);
+          transform: translateY(-1px);
         }
 
         .ssui-tag {
@@ -147,6 +165,12 @@ import { RoomStoreService } from '../../services/room-store.service';
           opacity: 1;
         }
       }
+    }
+
+    @keyframes upvotePop {
+      0% { transform: scale(0.94); }
+      55% { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
 
     .count {
@@ -183,16 +207,17 @@ import { RoomStoreService } from '../../services/room-store.service';
     }
 
     .avatar {
-      width: 22px;
-      height: 22px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
-      background-color: var(--bg-subtle);
-      color: var(--text-main);
-      font-size: 11px;
-      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .author-name {
@@ -327,6 +352,14 @@ export class QuestionCardComponent {
 
   qnaStore = inject(QnaStoreService);
   roomStore = inject(RoomStoreService);
+
+  avatarStyle() {
+    return getAvatarStyle(this.question.author);
+  }
+
+  initials(): string {
+    return getAvatarInitials(this.question.author);
+  }
 
   hasVoted(): boolean {
     return this.qnaStore.userUpvotedIds().has(this.question.id);
