@@ -4,15 +4,24 @@
     (openSettings)="showSettings.set(true)">
   </app-navbar>
 
-  <!-- Dynamic Views (Landing vs Room) -->
+  <!-- Dynamic Views (Landing vs Room vs 404) -->
   <main class="app-main">
-    @if (roomStore.currentView() === 'home') {
+    @if (roomStore.notFoundState(); as nf) {
+      @defer (when roomStore.notFoundState()) {
+        <app-not-found-view
+          [state]="nf"
+          (createRoomWithCode)="openCreateWithCode($event)">
+        </app-not-found-view>
+      }
+    } @else if (roomStore.currentView() === 'home') {
       <app-home-view 
         (openCreateModal)="showCreateModal.set(true)"
         (openSettings)="showSettings.set(true)">
       </app-home-view>
     } @else {
-      <app-room-view (openAskModal)="showAskModal.set(true)"></app-room-view>
+      @defer (when roomStore.currentView() !== 'home') {
+        <app-room-view (openAskModal)="showAskModal.set(true)"></app-room-view>
+      }
     }
   </main>
 
@@ -25,13 +34,22 @@
 
 <!-- Modals -->
 @if (showAskModal()) {
-  <app-ask-modal (close)="showAskModal.set(false)"></app-ask-modal>
+  @defer (when showAskModal()) {
+    <app-ask-modal (close)="showAskModal.set(false)"></app-ask-modal>
+  }
 }
 
 @if (showCreateModal()) {
-  <app-create-room-modal (close)="showCreateModal.set(false)"></app-create-room-modal>
+  @defer (when showCreateModal()) {
+    <app-create-room-modal
+      [initialCode]="prefillRoomCode()"
+      (close)="closeCreateModal()">
+    </app-create-room-modal>
+  }
 }
 
 @if (showSettings()) {
-  <app-aws-settings-modal (close)="showSettings.set(false)"></app-aws-settings-modal>
+  @defer (when showSettings()) {
+    <app-aws-settings-modal (close)="showSettings.set(false)"></app-aws-settings-modal>
+  }
 }
