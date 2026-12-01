@@ -28,7 +28,7 @@ import { WebSocketService } from '../../services/websocket.service';
               id="ws-url"
               type="text" 
               [(ngModel)]="endpointUrl" 
-              placeholder="wss://api-id.execute-api.region.amazonaws.com/prod" 
+              placeholder="ws://localhost:8080 or wss://your-endpoint" 
               class="input" />
           </div>
 
@@ -44,12 +44,15 @@ import { WebSocketService } from '../../services/websocket.service';
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.4);
-      z-index: 100;
+      background: rgba(9, 9, 11, 0.48);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 2000;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      overflow-y: auto;
     }
 
     .modal-card {
