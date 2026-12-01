@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ssui
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm --prefix server ci --omit=dev && NG_CLI_ANALYTICS=false npm run build
+    startCommand: npm run server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: DB_PATH
+        value: ./server/data/ssui.db
+    # Note: Render Free tier uses ephemeral disk (rooms reset on spin-down/redeploy).
+    # For persistent SQLite storage across deploys, change plan to `starter`, uncomment `disk:`,
+    # and set DB_PATH above to `/var/data/ssui.db`:
+    # disk:
+    #   name: ssui-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
