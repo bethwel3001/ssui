@@ -2,7 +2,9 @@ import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RoomStoreService } from '../../services/room-store.service';
+import { WebSocketService } from '../../services/websocket.service';
 import { Room } from '../../models/room.model';
+import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 
 @Component({
   selector: 'app-home-view',
@@ -121,29 +123,29 @@ import { Room } from '../../models/room.model';
             <button 
               type="button" 
               class="cat-pill" 
-              [class.active]="selectedCategory() === 'All'" 
-              (click)="selectedCategory.set('All')">
+              [class.active]="roomStore.selectedCategory() === 'All'" 
+              (click)="roomStore.selectedCategory.set('All')">
               All
             </button>
             <button 
               type="button" 
               class="cat-pill" 
-              [class.active]="selectedCategory() === 'Tech'" 
-              (click)="selectedCategory.set('Tech')">
+              [class.active]="roomStore.selectedCategory() === 'Tech'" 
+              (click)="roomStore.selectedCategory.set('Tech')">
               Tech
             </button>
             <button 
               type="button" 
               class="cat-pill" 
-              [class.active]="selectedCategory() === 'Product'" 
-              (click)="selectedCategory.set('Product')">
+              [class.active]="roomStore.selectedCategory() === 'Product'" 
+              (click)="roomStore.selectedCategory.set('Product')">
               Product
             </button>
             <button 
               type="button" 
               class="cat-pill" 
-              [class.active]="selectedCategory() === 'Community'" 
-              (click)="selectedCategory.set('Community')">
+              [class.active]="roomStore.selectedCategory() === 'Community'" 
+              (click)="roomStore.selectedCategory.set('Community')">
               Community
             </button>
           </div>
@@ -155,6 +157,14 @@ import { Room } from '../../models/room.model';
           <div class="rooms-grid">
             <div class="room-skeleton-card"></div>
             <div class="room-skeleton-card"></div>
+          </div>
+        } @else if (roomStore.roomError() && roomStore.rooms().length === 0) {
+          <div class="room-error-box" role="alert">
+            <p class="empty-rooms-title">Unable to load live rooms</p>
+            <p class="empty-rooms-desc">{{ roomStore.roomError() }}</p>
+            <button type="button" class="btn-create-empty" (click)="retryRooms()">
+              Retry Connection
+            </button>
           </div>
         } @else {
           <!-- Real Rooms Grid fetched from backend -->
@@ -174,7 +184,14 @@ import { Room } from '../../models/room.model';
 
                 <div class="room-footer">
                   <div class="host-info">
-                    <span class="host-avatar">{{ room.host.charAt(0) }}</span>
+                    @let hostAv = hostAvatar(room.host);
+                    <span
+                      class="host-avatar"
+                      [style.background-color]="hostAv.bg"
+                      [style.color]="hostAv.text"
+                      [style.border-color]="hostAv.border">
+                      {{ hostInitials(room.host) }}
+                    </span>
                     <span class="host-name">Hosted by {{ room.host }}</span>
                   </div>
 
@@ -535,12 +552,16 @@ import { Room } from '../../models/room.model';
       display: flex;
       flex-direction: column;
       gap: 12px;
-      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.22s var(--ease-out-quint), border-color 0.18s ease, box-shadow 0.2s ease;
 
       &:hover {
         border-color: #A1A1AA;
-        transform: translateY(-2px);
+        transform: translateY(-3px);
         box-shadow: var(--shadow-card);
+      }
+
+      &:active {
+        transform: scale(0.985);
       }
     }
 
@@ -620,15 +641,16 @@ import { Room } from '../../models/room.model';
     }
 
     .host-avatar {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background-color: var(--bg-subtle);
-      font-size: 11px;
-      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      font-size: 10px;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .host-name {
@@ -650,7 +672,8 @@ import { Room } from '../../models/room.model';
       transform: translateX(2px);
     }
 
-    .empty-rooms-box {
+    .empty-rooms-box,
+    .room-error-box {
       grid-column: span 2;
       background: var(--bg-surface);
       border: 1px dashed var(--border-subtle);
@@ -661,6 +684,12 @@ import { Room } from '../../models/room.model';
       flex-direction: column;
       align-items: center;
       gap: 8px;
+    }
+
+    .room-error-box {
+      border-style: solid;
+      border-color: #FECACA;
+      background: #FEF2F2;
     }
 
     .empty-rooms-title {
@@ -700,7 +729,8 @@ import { Room } from '../../models/room.model';
       .rooms-grid {
         grid-template-columns: 1fr;
       }
-      .empty-rooms-box {
+      .empty-rooms-box,
+      .room-error-box {
         grid-column: span 1;
       }
     }
@@ -770,16 +800,16 @@ import { Room } from '../../models/room.model';
 })
 export class HomeViewComponent {
   roomStore = inject(RoomStoreService);
+  private wsService = inject(WebSocketService);
 
   @Output() openCreateModal = new EventEmitter<void>();
   @Output() openSettings = new EventEmitter<void>();
 
   inputCode = '';
-  selectedCategory = signal<'All' | 'Tech' | 'Product' | 'Community'>('All');
 
   get filteredRooms(): () => Room[] {
     return () => {
-      const cat = this.selectedCategory();
+      const cat = this.roomStore.selectedCategory();
       const all = this.roomStore.rooms();
       if (cat === 'All') return all;
       return all.filter(r => r.category === cat);
@@ -790,6 +820,22 @@ export class HomeViewComponent {
     if (this.inputCode.trim()) {
       this.roomStore.joinRoom(this.inputCode);
       this.inputCode = '';
+    }
+  }
+
+  hostAvatar(host: string) {
+    return getAvatarStyle(host);
+  }
+
+  hostInitials(host: string): string {
+    return getAvatarInitials(host);
+  }
+
+  retryRooms() {
+    if (!this.wsService.isConnected() && this.wsService.wsUrl()) {
+      this.wsService.connect(this.wsService.wsUrl());
+    } else {
+      this.roomStore.fetchRooms();
     }
   }
 }
