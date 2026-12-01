@@ -6,7 +6,10 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { createPersistentStore } from './store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DIST_DIR = path.resolve(__dirname, '../dist/ssui/browser');
+const CANDIDATE_STATIC_DIRS = [
+  path.resolve(__dirname, '../dist/ssui/browser'),
+  path.resolve(__dirname, 'public')
+];
 const PORT = Number(process.env.PORT || 8080);
 
 const MIME_TYPES = {
@@ -69,7 +72,8 @@ export function createAppServer(options = {}) {
       return;
     }
 
-    if (!fs.existsSync(DIST_DIR)) {
+    const staticDir = CANDIDATE_STATIC_DIRS.find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+    if (!staticDir) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         service: 'ssui-server',
@@ -79,7 +83,7 @@ export function createAppServer(options = {}) {
     }
 
     const safeRel = path.normalize(reqPath === '/' ? 'index.html' : reqPath).replace(/^(\.\.[/\\])+/, '');
-    let filePath = path.join(DIST_DIR, safeRel);
+    let filePath = path.join(staticDir, safeRel);
     if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       if (path.extname(reqPath)) {
         res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -90,7 +94,7 @@ export function createAppServer(options = {}) {
         }));
         return;
       }
-      filePath = path.join(DIST_DIR, 'index.html');
+      filePath = path.join(staticDir, 'index.html');
     }
 
     const ext = path.extname(filePath).toLowerCase();
