@@ -1,0 +1,17 @@
+{
+  "name": "ssui-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight persistent Node.js + SQLite + WebSocket server for ssui!",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
