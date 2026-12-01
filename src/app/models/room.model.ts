@@ -1,3 +1,9 @@
+export interface RoomParticipant {
+  id: string;
+  name: string;
+  colorSeed: string;
+}
+
 export interface Room {
   code: string;
   name: string;
@@ -7,4 +13,5 @@ export interface Room {
   activeCount: number;
   createdAt: number;
   category: 'Tech' | 'Product' | 'Community' | 'General';
+  participants?: RoomParticipant[];
 }
