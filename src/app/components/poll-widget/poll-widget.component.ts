@@ -108,6 +108,11 @@ import { QnaStoreService } from '../../services/qna-store.service';
       &:not([disabled]):hover {
         border-color: #A1A1AA;
         background-color: var(--bg-subtle);
+        transform: translateY(-1px);
+      }
+
+      &:not([disabled]):active {
+        transform: scale(0.985);
       }
 
       &.selected {
@@ -121,7 +126,7 @@ import { QnaStoreService } from '../../services/qna-store.service';
       left: 0;
       bottom: 0;
       background: rgba(19, 19, 22, 0.06);
-      transition: width 0.4s ease;
+      transition: width 0.55s var(--ease-out-quint);
       z-index: 1;
     }
 
