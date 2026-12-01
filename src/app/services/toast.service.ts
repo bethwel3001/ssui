@@ -12,7 +12,10 @@ export interface Toast {
 export class ToastService {
   readonly toasts = signal<Toast[]>([]);
 
-  show(message: string, type: 'success' | 'error' | 'info' = 'info') {
+  show(message: string, type: 'success' | 'error' | 'info' = 'info', durationMs = 3000) {
+    if (this.toasts().some(t => t.message === message && t.type === type)) {
+      return;
+    }
     const id = Math.random().toString(36).substring(2, 9);
     const toast: Toast = { id, type, message };
 
@@ -20,19 +23,19 @@ export class ToastService {
 
     setTimeout(() => {
       this.dismiss(id);
-    }, 4000);
+    }, durationMs);
   }
 
-  success(message: string) {
-    this.show(message, 'success');
+  success(message: string, durationMs = 3000) {
+    this.show(message, 'success', durationMs);
   }
 
-  error(message: string) {
-    this.show(message, 'error');
+  error(message: string, durationMs = 3000) {
+    this.show(message, 'error', durationMs);
   }
 
-  info(message: string) {
-    this.show(message, 'info');
+  info(message: string, durationMs = 3000) {
+    this.show(message, 'info', durationMs);
   }
 
   dismiss(id: string) {
