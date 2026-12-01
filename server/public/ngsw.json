@@ -1,0 +1,106 @@
+{
+  "configVersion": 1,
+  "timestamp": 1796163296225,
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/chunk-2QSJ5CJA.js",
+        "/chunk-3OGPBPFT.js",
+        "/chunk-44YJR3EI.js",
+        "/chunk-4FBJWBF7.js",
+        "/chunk-5I25CTYC.js",
+        "/chunk-F2UPSL4R.js",
+        "/chunk-MVW76F2W.js",
+        "/chunk-NPBL4HWQ.js",
+        "/chunk-TZQ43YBY.js",
+        "/favicon.ico",
+        "/index.html",
+        "/main-MKYWYQH5.js",
+        "/manifest.webmanifest",
+        "/styles-GWEEQNEK.css"
+      ],
+      "patterns": []
+    },
+    {
+      "name": "assets",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/icons/icon-128x128.png",
+        "/icons/icon-144x144.png",
+        "/icons/icon-152x152.png",
+        "/icons/icon-192x192.png",
+        "/icons/icon-384x384.png",
+        "/icons/icon-512x512.png",
+        "/icons/icon-72x72.png",
+        "/icons/icon-96x96.png"
+      ],
+      "patterns": [
+        "https:\\/\\/fonts\\.googleapis\\.com\\/.*",
+        "https:\\/\\/fonts\\.gstatic\\.com\\/.*"
+      ]
+    }
+  ],
+  "dataGroups": [],
+  "hashTable": {
+    "/chunk-2QSJ5CJA.js": "38da783a2ceb1e3cb2d04be85b11d127515a59a5",
+    "/chunk-3OGPBPFT.js": "19634a8a46630ae8592fb4d691a0857cac1d7e82",
+    "/chunk-44YJR3EI.js": "38a805f9da2266cafca48710413f1e896abc3e7d",
+    "/chunk-4FBJWBF7.js": "5d13c3a94a61e0e925d74180015bada41733cf03",
+    "/chunk-5I25CTYC.js": "d81a7c46dca1be28486ae986801f5b9da38ffdf6",
+    "/chunk-F2UPSL4R.js": "5c2cc1a9d1dcc73bb1dec4e95e3feac9bb1bf817",
+    "/chunk-MVW76F2W.js": "e4b9677eb7202c84ff12e13e31d97ea9661b5fef",
+    "/chunk-NPBL4HWQ.js": "a34e8a41d3df4581925a1610747b2edf7dddaf62",
+    "/chunk-TZQ43YBY.js": "729b5e89fd4e36e6cda1ef57cbac80cf294881cf",
+    "/favicon.ico": "9c39f434fe1261f68c5e3eefdf734630d99c5670",
+    "/icons/icon-128x128.png": "f912963bdc6d5a38d8f1dd0afbaab2ce8d657acb",
+    "/icons/icon-144x144.png": "b155fd5f2fd5d2ea7760721063003c4cd95fd783",
+    "/icons/icon-152x152.png": "eae6e0f0c8afb8aaae339e2a569b43e9238e5e6c",
+    "/icons/icon-192x192.png": "15c4180454633880d98674aa7394656196c91584",
+    "/icons/icon-384x384.png": "94a915751ef6c9282df9aea405ad679230631814",
+    "/icons/icon-512x512.png": "1de182f76f7329dfa8f9fcdd1fdcdd695bea6a99",
+    "/icons/icon-72x72.png": "aa88a6096bd973be7f6d7a5489bfa6bc2463f8c4",
+    "/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
+    "/index.html": "dfcd9f9b4547002104f59e1e92dc2fa35d9dd4e8",
+    "/main-MKYWYQH5.js": "34f0e36e3a201f9ee817a97358b5153c24b7aae4",
+    "/manifest.webmanifest": "28841b7b14e81a1dbfe5847fc84503dcc34d2d12",
+    "/styles-GWEEQNEK.css": "a008f60e32a52af57056da1eb62610ba39ec411d"
+  },
+  "navigationUrls": [
+    {
+      "positive": true,
+      "regex": "^\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*\\.[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/api\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/health$"
+    }
+  ],
+  "navigationRequestStrategy": "performance"
+}
