@@ -1,6 +1,5 @@
 import { Component, OnDestroy, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { SwUpdate } from '@angular/service-worker';
 import { NavbarComponent } from './components/navbar/navbar.component';
 import { HomeViewComponent } from './components/home-view/home-view.component';
 import { RoomViewComponent } from './components/room-view/room-view.component';
@@ -10,6 +9,7 @@ import { ToastComponent } from './components/toast/toast.component';
 import { AskModalComponent } from './components/ask-modal/ask-modal.component';
 import { CreateRoomModalComponent } from './components/create-room-modal/create-room-modal.component';
 import { AwsSettingsModalComponent } from './components/aws-settings-modal/aws-settings-modal.component';
+import { JoinRoomModalComponent } from './components/join-room-modal/join-room-modal.component';
 import { RoomStoreService } from './services/room-store.service';
 
 @Component({
@@ -25,14 +25,14 @@ import { RoomStoreService } from './services/room-store.service';
     ToastComponent,
     AskModalComponent,
     CreateRoomModalComponent,
-    AwsSettingsModalComponent
+    AwsSettingsModalComponent,
+    JoinRoomModalComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App implements OnDestroy {
   roomStore = inject(RoomStoreService);
-  private swUpdate = inject(SwUpdate, { optional: true });
 
   showAskModal = signal<boolean>(false);
   showCreateModal = signal<boolean>(false);
@@ -43,21 +43,19 @@ export class App implements OnDestroy {
     // Lock background page scroll whenever any modal/form is open
     effect(() => {
       if (typeof document === 'undefined') return;
-      const anyModalOpen = this.showAskModal() || this.showCreateModal() || this.showSettings();
+      const anyModalOpen =
+        this.showAskModal() ||
+        this.showCreateModal() ||
+        this.showSettings() ||
+        Boolean(this.roomStore.pendingJoinPrompt());
       document.body.style.overflow = anyModalOpen ? 'hidden' : '';
     });
 
-    if (this.swUpdate?.isEnabled) {
-      this.swUpdate.versionUpdates.subscribe((event) => {
-        if (event.type === 'VERSION_READY') {
-          this.swUpdate?.activateUpdate().then(() => {
-            if (typeof window !== 'undefined') {
-              window.location.reload();
-            }
-          });
-        }
-      });
-      this.swUpdate.checkForUpdate().catch(() => {});
+    // Clear any stale legacy Angular service workers so navigation queries like /?room= never 504
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => reg.unregister().catch(() => {}));
+      }).catch(() => {});
     }
   }
 
