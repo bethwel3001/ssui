@@ -23,117 +23,77 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
   ],
   template: `
     @if (roomStore.activeRoom(); as room) {
-      <div class="room-page animate-room-enter">
-        <!-- Room Top Bar Navigation -->
-        <div class="room-topbar">
-          <div class="topbar-left">
-            <button type="button" class="back-link" (click)="roomStore.leaveRoom()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-              </svg>
-              <span>All Rooms</span>
-            </button>
-            <span class="sep">•</span>
-            <button
-              type="button"
-              class="room-code-btn"
-              (click)="copyInviteLink(room.code)"
-              title="Copy direct room invite link">
-              <span>#{{ room.code }}</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </button>
-          </div>
+      <div
+        class="room-page"
+        [class.animate-room-enter]="roomStore.roomTransitionState() === 'idle'"
+        [class.animate-room-exit]="roomStore.roomTransitionState() === 'exiting'"
+        [class.animate-room-close]="roomStore.roomTransitionState() === 'closing'">
 
-          <!-- Role Toggle + Sound Toggle -->
-          <div class="topbar-right">
-            <button
-              type="button"
-              class="sound-toggle-btn"
-              (click)="toggleSound()"
-              [title]="soundMuted() ? 'Unmute room sound effects' : 'Mute room sound effects'"
-              [attr.aria-label]="soundMuted() ? 'Unmute sound effects' : 'Mute sound effects'">
-              @if (soundMuted()) {
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <line x1="23" y1="9" x2="17" y2="15"></line>
-                  <line x1="17" y1="9" x2="23" y2="15"></line>
-                </svg>
-              } @else {
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                </svg>
-              }
-            </button>
-
-            <div class="role-switcher">
-              <span class="role-label">Mode:</span>
-              <button 
-                type="button" 
-                class="role-pill" 
-                [class.active]="!roomStore.isCreatorMode()"
-                (click)="selectAttendeeMode()">
-                Attendee
-              </button>
-              <button 
-                type="button" 
-                class="role-pill" 
-                [class.active]="roomStore.isCreatorMode()"
-                (click)="selectCreatorMode(room.code)">
-                Creator
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Host Key Verification Prompt (only shown to non-hosts requesting Creator Mode) -->
-        @if (showHostPrompt() && !roomStore.isCreatorMode()) {
-          <form (ngSubmit)="unlockHostMode(room.code)" class="host-unlock-bar">
-            <span class="unlock-label">Enter the room Host Passcode / Key to moderate:</span>
-            <div class="unlock-inputs">
-              <input
-                type="text"
-                [(ngModel)]="hostKeyInput"
-                name="hostKeyInput"
-                placeholder="Host passcode or key..."
-                class="unlock-input"
-                required />
-              <button type="submit" class="btn-unlock" [disabled]="!hostKeyInput.trim()">
-                Unlock
-              </button>
-              <button type="button" class="btn-unlock-cancel" (click)="showHostPrompt.set(false)">
-                Cancel
-              </button>
-            </div>
-          </form>
-        }
-
-        <!-- Room Header Card -->
-        <div class="room-hero-card">
-          <div class="room-hero-main">
-            <div class="status-indicator-wrap">
+        <!-- Clean Single Room Header Card (No duplicate topbar or duplicate CTAs) -->
+        <section class="room-card-header">
+          <div class="header-top-row">
+            <div class="status-meta">
               <span class="status-pill" [class.open]="room.isQaOpen" [class.paused]="!room.isQaOpen">
                 <span class="dot"></span>
-                {{ room.isQaOpen ? 'Q&A Open' : 'Q&A Paused' }}
+                {{ room.isQaOpen ? 'Open' : 'Paused' }}
               </span>
               <span class="host-meta">Hosted by {{ room.host }} • {{ room.activeCount || 1 }} live</span>
             </div>
 
-            <h1 class="room-title">{{ room.name }}</h1>
-            <p class="room-description">{{ room.description }}</p>
+            <div class="header-controls">
+              <button
+                type="button"
+                class="sound-btn"
+                (click)="toggleSound()"
+                [title]="soundMuted() ? 'Unmute room sounds' : 'Mute room sounds'"
+                [attr.aria-label]="soundMuted() ? 'Unmute room sounds' : 'Mute room sounds'">
+                @if (soundMuted()) {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                  </svg>
+                } @else {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  </svg>
+                }
+              </button>
 
-            <!-- Live Participant Avatar Stack & Quick Reactions -->
-            <div class="room-live-bar">
+              <div class="role-switch" role="group" aria-label="Room mode">
+                <button
+                  type="button"
+                  class="role-pill"
+                  [class.active]="!roomStore.isCreatorMode()"
+                  (click)="selectAttendeeMode()">
+                  Attendee
+                </button>
+                <button
+                  type="button"
+                  class="role-pill"
+                  [class.active]="roomStore.isCreatorMode()"
+                  (click)="selectCreatorMode(room.code)">
+                  Host
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <h1 class="room-title">{{ room.name }}</h1>
+          @if (room.description) {
+            <p class="room-description">{{ room.description }}</p>
+          }
+
+          <div class="room-bottom-row">
+            <div class="presence-and-reactions">
               @if (room.participants?.length) {
-                <div class="avatar-stack" title="Active participants in room">
-                  @for (person of room.participants!.slice(0, 6); track person.id) {
+                <div class="avatar-stack" title="Participants currently in room">
+                  @for (person of room.participants!.slice(0, 6); track person.id; let i = $index) {
                     @let pStyle = participantAvatar(person.colorSeed);
                     <span
                       class="presence-avatar"
+                      [style.animation-delay.ms]="i * 45"
                       [style.background-color]="pStyle.bg"
                       [style.color]="pStyle.text"
                       [style.border-color]="pStyle.border"
@@ -148,45 +108,25 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
               }
 
               <div class="reaction-bar">
-                <button type="button" class="rx-pill" (click)="react('clap')" title="Applaud">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-                  </svg>
-                  <span>Agree</span>
-                </button>
-                <button type="button" class="rx-pill" (click)="react('insight')" title="Insightful">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 18h6"></path>
-                    <path d="M10 22h4"></path>
-                    <path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.3 1 2.3h6c0-1 .3-1.8 1-2.3A7 7 0 0 0 12 2z"></path>
-                  </svg>
-                  <span>Insight</span>
-                </button>
-                <button type="button" class="rx-pill" (click)="react('spark')" title="Highlight energy">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                  </svg>
-                  <span>Spark</span>
-                </button>
+                <button type="button" class="rx-pill" (click)="react('clap')" title="Agree">Agree</button>
+                <button type="button" class="rx-pill" (click)="react('insight')" title="Insightful">Insight</button>
+                <button type="button" class="rx-pill" (click)="react('spark')" title="Spark">Spark</button>
               </div>
 
               @if (roomStore.recentReactions().length) {
                 <div class="reaction-feed" aria-live="polite">
                   @for (rx of roomStore.recentReactions(); track rx.id) {
                     <span class="rx-toast-chip">
-                      {{ rx.author }} • {{ reactionLabel(rx.reaction) }}
+                      {{ rx.author }} · {{ reactionLabel(rx.reaction) }}
                     </span>
                   }
                 </div>
               }
             </div>
-          </div>
 
-          <!-- Ask CTA if Q&A is open -->
-          <div class="room-hero-actions">
             @if (room.isQaOpen) {
               <button type="button" class="btn-ask-primary" (click)="openAskModal.emit()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
@@ -194,77 +134,78 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
               </button>
             }
           </div>
-        </div>
+        </section>
 
-        <!-- Host / Creator Controls Bar (Visible in Creator Mode) -->
+        <!-- Host Passcode Prompt (only shown when non-host switches to Host mode) -->
+        @if (showHostPrompt() && !roomStore.isCreatorMode()) {
+          <form (ngSubmit)="unlockHostMode(room.code)" class="host-unlock-bar">
+            <span class="unlock-label">Enter Host Passcode to unlock controls:</span>
+            <div class="unlock-inputs">
+              <input
+                type="text"
+                [(ngModel)]="hostKeyInput"
+                name="hostKeyInput"
+                placeholder="Host passcode..."
+                class="field-input"
+                required />
+              <button type="submit" class="btn-primary-sm" [disabled]="!hostKeyInput.trim()">
+                Unlock
+              </button>
+              <button type="button" class="btn-ghost-sm" (click)="showHostPrompt.set(false)">
+                Cancel
+              </button>
+            </div>
+          </form>
+        }
+
+        <!-- Clean Light Host Controls Strip (No heavy black block or yellow) -->
         @if (roomStore.isCreatorMode()) {
-          <div class="creator-control-strip">
-            <div class="creator-left">
-              <span class="creator-badge">Creator Mode</span>
-              <span class="creator-summary">
-                {{ qnaStore.unansweredCount() }} unanswered / {{ qnaStore.totalQuestions() }} total
-              </span>
+          <div class="host-strip">
+            <div class="host-strip-meta">
+              <span class="host-tag">Host</span>
+              <span class="host-stats">{{ qnaStore.unansweredCount() }} open / {{ qnaStore.totalQuestions() }}</span>
               @if (roomStore.getHostKey(room.code); as hostKey) {
-                <button type="button" class="host-key-chip" (click)="copyHostKey(hostKey)" title="Copy Host Key for another device">
-                  Host Key: {{ hostKey }}
+                <button type="button" class="key-pill" (click)="copyHostKey(hostKey)" title="Copy Host Key">
+                  Key: {{ hostKey }}
                 </button>
               }
             </div>
 
-            <div class="creator-actions">
-              <button
-                type="button"
-                class="btn-creator-poll"
-                (click)="showPollComposer.set(!showPollComposer())">
-                {{ showPollComposer() ? 'Close Poll Form' : '+ New Poll' }}
+            <div class="host-strip-actions">
+              <button type="button" class="btn-outline-sm" (click)="showPollComposer.set(!showPollComposer())">
+                {{ showPollComposer() ? 'Close Poll' : '+ Poll' }}
               </button>
-              <button 
-                type="button" 
-                class="btn-toggle-qa"
-                [class.btn-pause]="room.isQaOpen"
-                [class.btn-open]="!room.isQaOpen"
-                (click)="roomStore.toggleQa(room.code)">
-                {{ room.isQaOpen ? 'Pause Q&A Submissions' : 'Open Q&A Submissions' }}
+              <button type="button" class="btn-outline-sm" (click)="roomStore.toggleQa(room.code)">
+                {{ room.isQaOpen ? 'Pause Q&A' : 'Open Q&A' }}
               </button>
 
               @if (!confirmEndRoom()) {
-                <button
-                  type="button"
-                  class="btn-end-room"
-                  (click)="confirmEndRoom.set(true)"
-                  title="Close this room permanently and free up the room code">
+                <button type="button" class="btn-end-sm" (click)="confirmEndRoom.set(true)">
                   End Room
                 </button>
               } @else {
-                <button
-                  type="button"
-                  class="btn-end-confirm"
-                  (click)="confirmAndEndRoom(room.code)">
-                  Confirm End?
+                <button type="button" class="btn-end-confirm" (click)="confirmAndEndRoom(room.code)">
+                  Confirm End
                 </button>
-                <button
-                  type="button"
-                  class="btn-end-cancel"
-                  (click)="confirmEndRoom.set(false)">
+                <button type="button" class="btn-ghost-sm" (click)="confirmEndRoom.set(false)">
                   Cancel
                 </button>
               }
             </div>
           </div>
 
-          <!-- Inline Live Poll Composer -->
           @if (showPollComposer()) {
             <form (ngSubmit)="submitPoll()" class="poll-composer-card">
               <div class="poll-composer-header">
-                <h3 class="poll-composer-title">Launch a Live Poll</h3>
-                <span class="poll-composer-hint">Replaces any currently active poll in this room</span>
+                <h3 class="poll-composer-title">Launch Poll</h3>
+                <span class="poll-composer-hint">Replaces current poll</span>
               </div>
               <input
                 type="text"
                 [(ngModel)]="pollQuestion"
                 name="pollQuestion"
                 placeholder="Ask the room a question..."
-                class="poll-input"
+                class="field-input"
                 required />
               <div class="poll-options-inputs">
                 @for (opt of pollOptions; track $index) {
@@ -273,55 +214,43 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
                     [(ngModel)]="pollOptions[$index]"
                     [name]="'pollOpt' + $index"
                     [placeholder]="'Option ' + ($index + 1) + ($index >= 2 ? ' (optional)' : '')"
-                    class="poll-input" />
+                    class="field-input" />
                 }
               </div>
               <div class="poll-composer-actions">
-                <button type="button" class="btn-poll-cancel" (click)="showPollComposer.set(false)">
-                  Cancel
-                </button>
-                <button type="submit" class="btn-poll-launch" [disabled]="!canLaunchPoll()">
-                  Launch Poll
-                </button>
+                <button type="button" class="btn-ghost-sm" (click)="showPollComposer.set(false)">Cancel</button>
+                <button type="submit" class="btn-primary-sm" [disabled]="!canLaunchPoll()">Launch</button>
               </div>
             </form>
           }
         }
 
-        <!-- Connection / Offline Reassurance Banner -->
+        <!-- Status Notice (Offline or Paused) -->
         @if (!wsService.isConnected()) {
-          <div class="paused-banner offline-reassure" role="status">
-            <div class="paused-text">
-              <strong>Reconnecting to live sync...</strong> You can still browse or submit questions—anything you post will be saved locally and synced automatically.
-            </div>
+          <div class="notice-banner" role="status">
+            <strong>Reconnecting...</strong> Questions you post stay queued locally and sync automatically.
+          </div>
+        } @else if (!room.isQaOpen) {
+          <div class="notice-banner">
+            <strong>Q&A is paused.</strong> You can still upvote existing questions.
           </div>
         }
 
-        <!-- Paused Warning Banner for Attendees -->
-        @if (!room.isQaOpen) {
-          <div class="paused-banner">
-            <div class="paused-text">
-              <strong>Q&A Submissions are paused.</strong> The host is currently reviewing questions. You can still upvote existing questions below.
-            </div>
-          </div>
-        }
-
-        <!-- Community Poll for this room if present -->
+        <!-- Active Poll -->
         @if (qnaStore.activeRoomPoll()) {
           <app-poll-widget></app-poll-widget>
         }
 
-        <!-- Filter & Search Controls -->
+        <!-- Search & Filters -->
         <app-filter-bar></app-filter-bar>
 
-        <!-- Loading Skeletons when fetching from backend -->
+        <!-- Questions Stream -->
         @if (qnaStore.isLoadingQuestions()) {
-          <div class="loading-questions-wrap">
+          <div class="loading-wrap">
             <div class="question-skeleton"></div>
             <div class="question-skeleton"></div>
           </div>
         } @else {
-          <!-- Question List -->
           <section class="questions-stream">
             @for (q of qnaStore.filteredQuestions(); track q.id) {
               <app-question-card [question]="q"></app-question-card>
@@ -329,17 +258,8 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
               <div class="empty-room-state">
                 <p class="empty-title">No questions yet</p>
                 <p class="empty-sub">
-                  @if (room.isQaOpen) {
-                    Be the first attendee to post a question in this room!
-                  } @else {
-                    No questions currently submitted in this room.
-                  }
+                  {{ room.isQaOpen ? 'Select Ask Question above to start the discussion.' : 'No questions have been submitted.' }}
                 </p>
-                @if (room.isQaOpen) {
-                  <button type="button" class="btn-ask-empty" (click)="openAskModal.emit()">
-                    Ask First Question
-                  </button>
-                }
               </div>
             }
           </section>
@@ -348,153 +268,42 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
     }
   `,
   styles: [`
+    :host {
+      display: block;
+      width: 100%;
+      flex: 1 0 auto;
+    }
+
     .room-page {
-      max-width: 1080px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 32px 24px 64px 24px;
+      padding: 24px 20px 56px 20px;
     }
 
-    .room-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-muted);
-      cursor: pointer;
-
-      &:hover {
-        color: var(--text-main);
-      }
-    }
-
-    .sep {
-      color: var(--text-faint);
-    }
-
-    .room-code-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-      padding: 4px 10px;
-      border-radius: var(--radius-full);
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      transition: transform 0.16s var(--ease-spring), border-color 0.15s ease;
-
-      &:hover {
-        border-color: #A1A1AA;
-      }
-
-      &:active {
-        transform: scale(0.95);
-      }
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sound-toggle-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s var(--ease-spring);
-
-      &:hover {
-        background-color: var(--bg-subtle);
-        color: var(--text-main);
-      }
-
-      &:active {
-        transform: scale(0.92);
-      }
-    }
-
-    .role-switcher {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-full);
-      padding: 3px 4px;
-    }
-
-    .role-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-left: 8px;
-    }
-
-    .role-pill {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      padding: 4px 12px;
-      border-radius: var(--radius-full);
-      transition: all 0.15s ease;
-
-      &.active {
-        background-color: var(--accent-black);
-        color: var(--text-white);
-        font-weight: 600;
-      }
-    }
-
-    /* Room Hero Card */
-    .room-hero-card {
+    .room-card-header {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-xl);
-      padding: 28px;
-      margin-bottom: 24px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
       box-shadow: var(--shadow-sm);
       display: flex;
-      align-items: flex-start;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
-    .room-hero-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .status-indicator-wrap {
+    .status-meta {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 4px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -514,9 +323,9 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       }
 
       &.open {
-        background-color: #ECFDF5;
-        color: #047857;
-        .dot { background-color: #10B981; }
+        background-color: var(--accent-blue-soft);
+        color: var(--accent-blue-hover);
+        .dot { background-color: var(--accent-blue); }
       }
 
       &.paused {
@@ -531,11 +340,64 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       color: var(--text-muted);
     }
 
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.16s var(--ease-spring);
+
+      &:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-main);
+      }
+
+      &:active {
+        transform: scale(0.9);
+      }
+    }
+
+    .role-switch {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-full);
+      padding: 2px;
+    }
+
+    .role-pill {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 4px 11px;
+      border-radius: var(--radius-full);
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      &.active {
+        background-color: var(--accent-black);
+        color: var(--text-white);
+        font-weight: 600;
+      }
+    }
+
     .room-title {
-      font-size: clamp(22px, 3.5vw, 28px);
+      font-size: clamp(22px, 3.2vw, 28px);
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       color: var(--text-main);
+      line-height: 1.2;
     }
 
     .room-description {
@@ -544,11 +406,21 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       line-height: 1.5;
     }
 
-    .room-live-bar {
+    .room-bottom-row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-top: 8px;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 6px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .presence-and-reactions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
@@ -569,7 +441,7 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       font-weight: 800;
       margin-left: -7px;
       animation: avatarPopIn 0.34s var(--ease-spring) both;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.08);
 
       &:first-child {
         margin-left: 0;
@@ -585,13 +457,9 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: wrap;
     }
 
     .rx-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
       padding: 5px 10px;
       border-radius: var(--radius-full);
       font-size: 12px;
@@ -599,16 +467,17 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       color: var(--text-muted);
       background-color: var(--bg-app);
       border: 1px solid var(--border-subtle);
-      transition: transform 0.18s var(--ease-spring), background-color 0.15s ease, color 0.15s ease;
+      transition: transform 0.16s var(--ease-spring), background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 
       &:hover {
-        color: var(--text-main);
-        background-color: var(--bg-subtle);
-        transform: translateY(-1px);
+        color: var(--accent-blue-hover);
+        background-color: var(--accent-blue-soft);
+        border-color: var(--accent-blue-border);
+        transform: translateY(-2px);
       }
 
       &:active {
-        transform: scale(0.92);
+        transform: scale(0.9);
       }
     }
 
@@ -622,149 +491,61 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
     .rx-toast-chip {
       font-size: 11px;
       font-weight: 600;
-      color: var(--text-main);
-      background-color: #FEF3C7;
-      border: 1px solid #FDE68A;
+      color: var(--accent-blue-hover);
+      background-color: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
       padding: 3px 9px;
       border-radius: var(--radius-full);
       animation: avatarPopIn 0.28s var(--ease-spring) both;
     }
 
     .btn-ask-primary {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 11px 22px;
+      padding: 10px 18px;
       border-radius: var(--radius-full);
-      background-color: var(--accent-black);
+      background-color: var(--accent-blue);
       color: var(--text-white);
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
-      transition: background-color 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.16s var(--ease-spring);
 
       &:hover {
-        background-color: var(--accent-black-hover);
+        background-color: var(--accent-blue-hover);
+        transform: translateY(-1px);
+      }
+
+      &:active {
+        transform: scale(0.95);
       }
     }
 
-    /* Creator Control Strip */
-    .creator-control-strip {
-      background-color: #18181B;
-      color: white;
-      border-radius: var(--radius-lg);
-      padding: 14px 20px;
-      margin-bottom: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .creator-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .creator-badge {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-gold);
-      background-color: rgba(245, 158, 11, 0.15);
-      padding: 3px 8px;
-      border-radius: var(--radius-full);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .creator-summary {
-      font-size: 13px;
-      color: #A1A1AA;
-    }
-
-    .creator-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .host-key-chip {
-      font-size: 11px;
-      font-weight: 600;
-      color: #E4E4E7;
-      background-color: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 3px 10px;
-      border-radius: var(--radius-full);
-      cursor: pointer;
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.15);
-      }
-    }
-
-    .btn-creator-poll {
-      padding: 7px 14px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      background-color: rgba(255, 255, 255, 0.12);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      transition: background-color 0.15s ease;
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.22);
-      }
-    }
-
-    .btn-end-room, .btn-end-confirm, .btn-end-cancel {
-      padding: 7px 14px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-end-room {
-      background-color: transparent;
-      color: #FCA5A5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-
-      &:hover {
-        background-color: rgba(239, 68, 68, 0.18);
-      }
-    }
-
-    .btn-end-confirm {
-      background-color: #DC2626;
-      color: #FFFFFF;
-      border: 1px solid #EF4444;
-
-      &:hover {
-        background-color: #B91C1C;
-      }
-    }
-
-    .btn-end-cancel {
-      background-color: rgba(255, 255, 255, 0.1);
-      color: #D4D4D8;
-    }
-
-    .host-unlock-bar {
+    .host-unlock-bar,
+    .host-strip {
       background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--accent-blue-border);
       border-radius: var(--radius-lg);
       padding: 12px 16px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .host-strip {
+      background-color: #F8FAFC;
+    }
+
+    .host-strip-meta,
+    .host-strip-actions,
+    .unlock-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -774,14 +555,39 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       color: var(--text-main);
     }
 
-    .unlock-inputs {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .host-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue-hover);
+      background-color: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
 
-    .unlock-input, .poll-input {
+    .host-stats {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .key-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+
+      &:hover {
+        border-color: var(--accent-blue);
+        color: var(--accent-blue-hover);
+      }
+    }
+
+    .field-input {
       background-color: var(--bg-app);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
@@ -794,13 +600,17 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       }
     }
 
-    .btn-unlock, .btn-poll-launch {
+    .btn-primary-sm {
       padding: 7px 14px;
       border-radius: var(--radius-full);
       font-size: 12px;
       font-weight: 600;
-      background-color: var(--accent-black);
+      background-color: var(--accent-blue);
       color: var(--text-white);
+
+      &:hover:not([disabled]) {
+        background-color: var(--accent-blue-hover);
+      }
 
       &[disabled] {
         opacity: 0.45;
@@ -808,8 +618,49 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       }
     }
 
-    .btn-unlock-cancel, .btn-poll-cancel {
-      padding: 7px 12px;
+    .btn-outline-sm {
+      padding: 6px 13px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+
+      &:hover {
+        background-color: var(--bg-subtle);
+      }
+    }
+
+    .btn-end-sm {
+      padding: 6px 13px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      border: 1px solid #D4D4D8;
+      background-color: var(--bg-subtle);
+
+      &:hover {
+        background-color: #E4E4E7;
+      }
+    }
+
+    .btn-end-confirm {
+      padding: 6px 13px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--accent-black);
+      color: var(--text-white);
+
+      &:hover {
+        background-color: var(--accent-black-hover);
+      }
+    }
+
+    .btn-ghost-sm {
+      padding: 6px 10px;
       font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
@@ -819,12 +670,11 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-xl);
-      padding: 20px;
-      margin-bottom: 24px;
-      box-shadow: var(--shadow-sm);
+      padding: 18px;
+      margin-bottom: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .poll-composer-header {
@@ -832,7 +682,6 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       align-items: baseline;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
     }
 
     .poll-composer-title {
@@ -858,74 +707,49 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       gap: 8px;
     }
 
-    .btn-toggle-qa {
-      padding: 7px 16px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-
-      &.btn-pause {
-        background-color: rgba(239, 68, 68, 0.2);
-        color: #FCA5A5;
-        border: 1px solid rgba(239, 68, 68, 0.4);
-
-        &:hover {
-          background-color: rgba(239, 68, 68, 0.35);
-        }
-      }
-
-      &.btn-open {
-        background-color: rgba(16, 185, 129, 0.2);
-        color: #6EE7B7;
-        border: 1px solid rgba(16, 185, 129, 0.4);
-
-        &:hover {
-          background-color: rgba(16, 185, 129, 0.35);
-        }
-      }
-    }
-
-    /* Paused Banner */
-    .paused-banner {
+    .notice-banner {
       background-color: var(--bg-subtle);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 14px 18px;
-      margin-bottom: 24px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
       font-size: 13px;
       color: var(--text-muted);
     }
 
-    .loading-questions-wrap {
+    .loading-wrap {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
     .question-skeleton {
-      height: 90px;
+      height: 88px;
       background: linear-gradient(90deg, #F4F4F5 25%, #E4E4E7 50%, #F4F4F5 75%);
       background-size: 200% 100%;
-      animation: skeletonPulse 1.5s infinite;
+      animation: skeletonPulse 1.4s infinite;
       border-radius: var(--radius-lg);
+    }
+
+    @keyframes skeletonPulse {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
 
     .empty-room-state {
       background-color: var(--bg-surface);
       border: 1px dashed var(--border-subtle);
       border-radius: var(--radius-xl);
-      padding: 48px 24px;
+      padding: 40px 24px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .empty-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-main);
     }
@@ -935,34 +759,40 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       color: var(--text-muted);
     }
 
-    .btn-ask-empty {
-      margin-top: 8px;
-      padding: 9px 20px;
-      border-radius: var(--radius-full);
-      background-color: var(--accent-black);
-      color: var(--text-white);
-      font-size: 13px;
-      font-weight: 600;
+    @media (max-width: 900px) {
+      .room-page {
+        padding: 20px 16px 48px 16px;
+      }
     }
 
     @media (max-width: 640px) {
       .room-page {
-        padding: 20px 16px 48px 16px;
+        padding: 14px 12px 44px 12px;
       }
-      .room-hero-card {
-        padding: 20px;
+      .room-card-header {
+        padding: 16px;
+      }
+      .room-bottom-row {
+        flex-direction: column;
+        align-items: stretch;
       }
       .btn-ask-primary {
         width: 100%;
         justify-content: center;
       }
-      .creator-control-strip {
+      .host-strip {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
       }
-      .btn-toggle-qa, .btn-creator-poll, .btn-end-room {
+      .host-strip-actions {
         width: 100%;
-        text-align: center;
+      }
+      .unlock-inputs {
+        width: 100%;
+      }
+      .unlock-inputs .field-input {
+        flex: 1;
+        min-width: 0;
       }
       .poll-options-inputs {
         grid-template-columns: 1fr;
@@ -983,14 +813,15 @@ export class RoomViewComponent {
   confirmEndRoom = signal(false);
   soundMuted = signal(isSoundMuted());
 
+  hostKeyInput = '';
+  pollQuestion = '';
+  pollOptions: string[] = ['', '', '', ''];
+
   toggleSound() {
     const next = !this.soundMuted();
     this.soundMuted.set(next);
     setSoundMuted(next);
   }
-  hostKeyInput = '';
-  pollQuestion = '';
-  pollOptions: string[] = ['', '', '', ''];
 
   selectAttendeeMode() {
     this.roomStore.isCreatorMode.set(false);
@@ -1048,14 +879,6 @@ export class RoomViewComponent {
 
   participantInitials(name: string): string {
     return getAvatarInitials(name);
-  }
-
-  copyInviteLink(roomCode: string) {
-    if (typeof window === 'undefined' || !navigator.clipboard) return;
-    const url = `${window.location.origin}/?room=${encodeURIComponent(roomCode)}`;
-    navigator.clipboard.writeText(url).then(() => {
-      this.toastService.success(`Copied invite link for #${roomCode}`);
-    }).catch(() => {});
   }
 
   react(reaction: LiveReaction['reaction']) {
