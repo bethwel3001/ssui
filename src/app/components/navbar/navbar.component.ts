@@ -133,7 +133,7 @@ import { ToastService } from '../../services/toast.service';
       font-size: 25px;
       font-weight: 800;
       font-style: normal;
-      color: var(--accent-gold);
+      color: var(--accent-blue);
     }
 
     .nav-center {
@@ -255,6 +255,16 @@ import { ToastService } from '../../services/toast.service';
       }
     }
 
+    @media (max-width: 900px) {
+      .navbar-pill {
+        padding: 7px 12px 7px 18px;
+        gap: 10px;
+      }
+      .nav-pill-link {
+        padding: 6px 10px;
+      }
+    }
+
     @media (max-width: 640px) {
       :host {
         top: 10px;
@@ -263,13 +273,29 @@ import { ToastService } from '../../services/toast.service';
         padding: 0 10px;
       }
       .navbar-pill {
-        padding: 6px 10px 6px 16px;
+        padding: 6px 10px 6px 14px;
+        gap: 8px;
       }
       .nav-center {
         display: none;
       }
+      .room-tag {
+        max-width: 96px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .nav-right {
+        gap: 6px;
+      }
+      .btn-copy-nav,
+      .btn-exit,
+      .btn-pill-action {
+        padding: 5px 10px;
+        font-size: 11.5px;
+      }
       .logo-text, .logo-dot {
-        font-size: 22px;
+        font-size: 21px;
       }
     }
   `]
