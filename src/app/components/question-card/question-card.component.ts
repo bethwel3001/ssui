@@ -99,8 +99,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       border-radius: var(--radius-lg);
       margin-bottom: 12px;
       box-shadow: var(--shadow-sm);
-      animation: questionPopIn 0.2s var(--ease-out-quint) both;
-      transition: border-color 0.14s ease, transform 0.16s var(--ease-out-quint), box-shadow 0.16s ease, opacity 0.16s ease;
+      animation: questionPopIn 0.28s var(--ease-spring) both;
+      transition: border-color 0.14s ease, transform 0.16s var(--ease-spring), box-shadow 0.16s ease, opacity 0.16s ease;
 
       &:hover {
         border-color: #D4D4D8;
@@ -108,13 +108,13 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       }
 
       &.pinned {
-        border-color: #FCD34D;
-        background-color: #FFFDF7;
+        border-color: var(--accent-blue-border);
+        background-color: var(--accent-blue-soft);
       }
 
       &.answered {
-        border-left: 3px solid var(--accent-green);
-        opacity: 0.88;
+        border-left: 3px solid var(--accent-blue);
+        opacity: 0.9;
       }
     }
 
@@ -150,26 +150,26 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       }
 
       &.active {
-        background-color: var(--accent-black);
-        border-color: var(--accent-black);
+        background-color: var(--accent-blue);
+        border-color: var(--accent-blue);
         color: var(--text-white);
-        animation: upvotePop 0.22s var(--ease-spring);
+        animation: upvotePop 0.26s var(--ease-spring);
 
         .chevron {
-          stroke: var(--accent-gold);
-          transform: translateY(-1px);
+          stroke: #FFFFFF;
+          transform: translateY(-2px);
         }
 
         .ssui-tag {
-          color: var(--accent-gold);
+          color: #DBEAFE;
           opacity: 1;
         }
       }
     }
 
     @keyframes upvotePop {
-      0% { transform: scale(0.94); }
-      55% { transform: scale(1.08); }
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.12); }
       100% { transform: scale(1); }
     }
 
@@ -253,9 +253,9 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       letter-spacing: -0.01em;
 
       &.pending {
-        background-color: #FEF3C7;
-        color: #92400E;
-        border: 1px solid #FDE68A;
+        background-color: var(--accent-blue-soft);
+        color: var(--accent-blue-hover);
+        border: 1px solid var(--accent-blue-border);
       }
     }
 
@@ -263,7 +263,7 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background-color: #D97706;
+      background-color: var(--accent-blue);
       display: inline-block;
       animation: pulseSync 1.4s infinite ease-in-out;
     }
@@ -282,8 +282,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
     .pinned-badge {
       font-size: 10px;
       font-weight: 700;
-      color: #1E293B;
-      background-color: #E2E8F0;
+      color: var(--accent-blue-hover);
+      background-color: #DBEAFE;
       padding: 2px 7px;
       border-radius: var(--radius-full);
       text-transform: uppercase;
@@ -305,8 +305,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       border-radius: var(--radius-full);
 
       &.answered {
-        background-color: #ECFDF5;
-        color: #047857;
+        background-color: var(--accent-blue-soft);
+        color: var(--accent-blue-hover);
       }
     }
 
@@ -337,12 +337,33 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       }
 
       &.active-answered {
-        color: #047857;
+        color: var(--accent-blue-hover);
         font-weight: 600;
       }
 
       &.delete:hover {
-        color: #EF4444;
+        color: var(--accent-black);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .card-inner {
+        padding: 14px;
+        gap: 12px;
+      }
+      .upvote-btn {
+        width: 46px;
+        padding: 6px 4px;
+      }
+      .meta-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .badges-row,
+      .actions-row {
+        flex-wrap: wrap;
+        gap: 8px 12px;
       }
     }
   `]
