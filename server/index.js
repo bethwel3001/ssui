@@ -113,8 +113,27 @@ export function createAppServer(options = {}) {
       headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
     }
     res.writeHead(200, headers);
-    fs.createReadStream(filePath).pipe(res);
+    if (baseName === 'index.html') {
+      try {
+        res.end(fs.readFileSync(filePath));
+      } catch {
+        res.end();
+      }
+      return;
+    }
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(404);
+      }
+      res.end();
+    });
+    stream.pipe(res);
   });
+
+  server.requestTimeout = 30000;
+  server.headersTimeout = 35000;
+  server.keepAliveTimeout = 65000;
 
   const wss = new WebSocketServer({ server });
 
@@ -225,6 +244,21 @@ export function createAppServer(options = {}) {
       switch (action) {
         case 'list_rooms': {
           sendJson(ws, 'list_rooms', { rooms: store.listRooms(countRoomClients) });
+          break;
+        }
+
+        case 'check_room': {
+          const roomCode = String(payload?.roomCode || '').trim().toLowerCase();
+          const room = store.getRoom(roomCode);
+          if (!room) {
+            sendJson(ws, 'error', {
+              code: 'ROOM_NOT_FOUND',
+              roomCode,
+              message: `Room #${roomCode} could not be found.`
+            });
+            break;
+          }
+          sendJson(ws, 'room_checked', { room });
           break;
         }
 
