@@ -167,8 +167,8 @@ import { RoomStoreService } from '../../services/room-store.service';
     }
 
     .bang {
-      -webkit-text-fill-color: var(--accent-gold);
-      color: var(--accent-gold);
+      -webkit-text-fill-color: var(--accent-blue);
+      color: var(--accent-blue);
     }
 
     .footer-bottom {
@@ -362,7 +362,7 @@ export class FooterComponent implements AfterViewInit, OnDestroy {
       ctx.stroke();
     }
 
-    // Highlighted amber summit route path (Bencho Contour Mountain Route Map signature)
+    // Highlighted blue summit route path (Contour Mountain Route Map signature)
     if (routePoints.length > 1) {
       ctx.save();
       ctx.beginPath();
@@ -371,7 +371,7 @@ export class FooterComponent implements AfterViewInit, OnDestroy {
         ctx.lineTo(routePoints[i].x, routePoints[i].y);
       }
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.82)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
@@ -379,7 +379,7 @@ export class FooterComponent implements AfterViewInit, OnDestroy {
       const summit = routePoints[0];
       const pulse = this.reducedMotion ? 3.5 : 3 + Math.sin(this.phase * 4) * 1.1;
       ctx.setLineDash([]);
-      ctx.fillStyle = '#F59E0B';
+      ctx.fillStyle = '#3B82F6';
       ctx.beginPath();
       ctx.arc(summit.x, summit.y, pulse, 0, Math.PI * 2);
       ctx.fill();
