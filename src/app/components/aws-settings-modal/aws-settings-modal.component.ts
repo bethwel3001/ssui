@@ -167,6 +167,23 @@ import { WebSocketService } from '../../services/websocket.service';
         background-color: var(--accent-black-hover);
       }
     }
+
+    @media (max-width: 640px) {
+      .modal-backdrop {
+        padding: 12px;
+      }
+      .modal-header, .modal-body {
+        padding: 16px;
+      }
+      .modal-footer {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-cancel, .btn-save {
+        width: 100%;
+        text-align: center;
+      }
+    }
   `]
 })
 export class AwsSettingsModalComponent {
