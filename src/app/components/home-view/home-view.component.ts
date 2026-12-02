@@ -223,6 +223,12 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
     </div>
   `,
   styles: [`
+    :host {
+      display: block;
+      width: 100%;
+      flex: 1 0 auto;
+    }
+
     .home-container {
       max-width: 1140px;
       margin: 0 auto;
@@ -450,7 +456,7 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
     .step-number {
       font-size: 14px;
       font-weight: 800;
-      color: var(--accent-gold);
+      color: var(--accent-blue);
       letter-spacing: 0.05em;
     }
 
@@ -555,13 +561,13 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       transition: transform 0.22s var(--ease-out-quint), border-color 0.18s ease, box-shadow 0.2s ease;
 
       &:hover {
-        border-color: #A1A1AA;
-        transform: translateY(-3px);
+        border-color: var(--accent-blue-border);
+        transform: translateY(-4px) scale(1.006);
         box-shadow: var(--shadow-card);
       }
 
       &:active {
-        transform: scale(0.985);
+        transform: scale(0.975);
       }
     }
 
@@ -597,9 +603,9 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
       }
 
       &.open {
-        background-color: #ECFDF5;
-        color: #047857;
-        .dot { background-color: #10B981; }
+        background-color: var(--accent-blue-soft);
+        color: var(--accent-blue-hover);
+        .dot { background-color: var(--accent-blue); }
       }
 
       &.paused {
@@ -688,8 +694,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 
     .room-error-box {
       border-style: solid;
-      border-color: #FECACA;
-      background: #FEF2F2;
+      border-color: var(--border-subtle);
+      background: var(--bg-subtle);
     }
 
     .empty-rooms-title {
@@ -720,6 +726,16 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
     }
 
     @media (max-width: 960px) {
+      .home-container {
+        padding: 0 20px 64px 20px;
+      }
+      .rooms-header-row {
+        gap: 14px;
+      }
+      .cat-filters {
+        max-width: 100%;
+        overflow-x: auto;
+      }
       .steps-grid {
         grid-template-columns: repeat(2, 1fr);
       }
@@ -737,12 +753,18 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 
     @media (max-width: 640px) {
       .home-container {
-        padding: 0 16px 56px 16px;
+        padding: 0 14px 48px 14px;
       }
       .hero-section,
       .instructions-section,
       .rooms-section {
-        min-height: calc(100vh - 76px);
+        min-height: calc(100dvh - 74px);
+      }
+      .step-card {
+        padding: 22px 18px;
+      }
+      .room-card {
+        padding: 20px 18px;
       }
       .hero-ctas {
         flex-direction: column;
