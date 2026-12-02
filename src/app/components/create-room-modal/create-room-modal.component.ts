@@ -265,15 +265,28 @@ import { Room } from '../../models/room.model';
     }
 
     @media (max-width: 640px) {
+      .modal-backdrop {
+        padding: 12px;
+      }
       .modal-card {
         max-width: 100%;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
       }
       .form-grid {
         grid-template-columns: 1fr;
         gap: 12px;
       }
-      .modal-body, .form-body {
-        padding: 16px 18px;
+      .modal-header, .form-body {
+        padding: 16px;
+      }
+      .modal-footer {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+      }
+      .btn-cancel, .btn-submit {
+        width: 100%;
+        text-align: center;
       }
     }
   `]
