@@ -46,6 +46,8 @@ export interface WebSocketMessage<T = any> {
     | 'list_rooms' 
     | 'create_room' 
     | 'room_created'
+    | 'check_room'
+    | 'room_checked'
     | 'end_room'
     | 'room_ended'
     | 'leave_room'
