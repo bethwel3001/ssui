@@ -42,6 +42,12 @@ import { NotFoundState, RoomStoreService } from '../../services/room-store.servi
     </section>
   `,
   styles: [`
+    :host {
+      display: block;
+      width: 100%;
+      flex: 1 0 auto;
+    }
+
     .not-found-shell {
       flex: 1;
       display: flex;
@@ -70,9 +76,9 @@ import { NotFoundState, RoomStoreService } from '../../services/room-store.servi
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.08em;
-      color: var(--accent-black);
-      background-color: #FEF3C7;
-      border: 1px solid #FDE68A;
+      color: var(--accent-blue);
+      background-color: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
       padding: 4px 12px;
       border-radius: var(--radius-full);
     }
