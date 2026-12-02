@@ -116,7 +116,7 @@ import { QnaStoreService } from '../../services/qna-store.service';
       }
 
       &.selected {
-        border-color: var(--accent-black);
+        border-color: var(--accent-blue);
       }
     }
 
@@ -125,8 +125,8 @@ import { QnaStoreService } from '../../services/qna-store.service';
       top: 0;
       left: 0;
       bottom: 0;
-      background: rgba(19, 19, 22, 0.06);
-      transition: width 0.55s var(--ease-out-quint);
+      background: rgba(37, 99, 235, 0.12);
+      transition: width 0.55s var(--ease-spring);
       z-index: 1;
     }
 
