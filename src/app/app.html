@@ -53,3 +53,13 @@
     <app-aws-settings-modal (close)="showSettings.set(false)"></app-aws-settings-modal>
   }
 }
+
+@if (roomStore.pendingJoinPrompt(); as jp) {
+  @defer (when roomStore.pendingJoinPrompt()) {
+    <app-join-room-modal
+      [roomCode]="jp.code"
+      [roomName]="jp.name"
+      (close)="roomStore.cancelJoinPrompt()">
+    </app-join-room-modal>
+  }
+}
