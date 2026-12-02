@@ -37,34 +37,35 @@ export function setSoundMuted(muted: boolean): void {
   }
 }
 
-/**
- * Plays a warm ascending two-tone chime when joining or creating a room.
- */
-export function playRoomEntrySound(): void {
+function playNotes(
+  notes: number[],
+  stepSec: number,
+  durationSec: number,
+  type: OscillatorType = 'sine',
+  peakGain = 0.055
+): void {
   if (isSoundMuted()) return;
   const ctx = getContext();
   if (!ctx) return;
 
   try {
     const now = ctx.currentTime;
-    const notes = [523.25, 783.99]; // C5 -> G5
-
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      const start = now + idx * 0.065;
+      const start = now + idx * stepSec;
 
-      osc.type = 'sine';
+      osc.type = type;
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+      gain.gain.exponentialRampToValueAtTime(peakGain, start + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(start);
-      osc.stop(start + 0.2);
+      osc.stop(start + durationSec + 0.01);
     });
   } catch {
     // Ignore autoplay errors before user gesture
@@ -72,7 +73,28 @@ export function playRoomEntrySound(): void {
 }
 
 /**
- * Plays a subtle, swift pop sound on upvotes, reactions, or new questions.
+ * Plays a crisp Kahoot-like ascending triad when entering or creating a room.
+ */
+export function playRoomEntrySound(): void {
+  playNotes([523.25, 659.25, 783.99], 0.055, 0.17, 'sine', 0.055);
+}
+
+/**
+ * Plays a gentle descending two-note cue when leaving a room.
+ */
+export function playRoomExitSound(): void {
+  playNotes([659.25, 493.88], 0.05, 0.14, 'sine', 0.045);
+}
+
+/**
+ * Plays a decisive descending cadence when the host permanently closes a room.
+ */
+export function playRoomCloseSound(): void {
+  playNotes([587.33, 440.0, 349.23], 0.065, 0.18, 'triangle', 0.05);
+}
+
+/**
+ * Plays a subtle, swift pop sound on upvotes, reactions, votes, or new questions.
  */
 export function playPopSound(): void {
   if (isSoundMuted()) return;
@@ -85,8 +107,8 @@ export function playPopSound(): void {
     const gain = ctx.createGain();
 
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(460, now);
-    osc.frequency.exponentialRampToValueAtTime(720, now + 0.045);
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(780, now + 0.045);
 
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.045, now + 0.01);
