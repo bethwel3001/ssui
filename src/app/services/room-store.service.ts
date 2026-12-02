@@ -2,8 +2,18 @@ import { Injectable, signal, computed, inject } from '@angular/core';
 import { Room, RoomParticipant } from '../models/room.model';
 import { WebSocketService } from './websocket.service';
 import { ToastService } from './toast.service';
-import { getOrCreateSessionParticipant } from '../utils/avatar.util';
-import { playRoomEntrySound, playPopSound } from '../utils/sound.util';
+import {
+  getOrCreateSessionParticipant,
+  generateRandomParticipant,
+  saveSessionParticipant,
+  SessionParticipant
+} from '../utils/avatar.util';
+import {
+  playRoomEntrySound,
+  playRoomExitSound,
+  playRoomCloseSound,
+  playPopSound
+} from '../utils/sound.util';
 
 export interface LiveReaction {
   id: string;
@@ -30,16 +40,68 @@ export class RoomStoreService {
   readonly isLoadingRooms = signal<boolean>(false);
   readonly roomError = signal<string | null>(null);
   readonly notFoundState = signal<NotFoundState | null>(null);
+  readonly roomTransitionState = signal<'idle' | 'exiting' | 'closing'>('idle');
+  readonly pendingJoinPrompt = signal<{ code: string; name?: string } | null>(null);
   readonly recentReactions = signal<LiveReaction[]>([]);
   readonly selectedCategory = signal<'All' | 'Tech' | 'Product' | 'Community'>('All');
   readonly openRoomsCount = computed(() => this.rooms().filter(r => r.isQaOpen).length);
 
   private readonly HOST_KEYS_STORAGE = 'ssui_host_keys';
   private readonly ACTIVE_ROOM_KEY = 'ssui_active_room';
+  private readonly JOINED_ROOMS_KEY = 'ssui_joined_rooms';
   readonly hostKeys = signal<Record<string, string>>(this.loadHostKeys());
-  readonly participant = getOrCreateSessionParticipant();
+  readonly participant = signal<SessionParticipant>(getOrCreateSessionParticipant());
   private pendingCreateCode: string | null = null;
   private pendingJoinCode: string | null = null;
+  private pendingCheckCode: string | null = null;
+  private transitionTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private loadJoinedRooms(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = sessionStorage.getItem(this.JOINED_ROOMS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private hasConfirmedJoin(roomCode: string): boolean {
+    const clean = roomCode.toLowerCase();
+    return this.hasHostKey(clean) || this.loadJoinedRooms().includes(clean);
+  }
+
+  private markJoinConfirmed(roomCode: string) {
+    if (typeof window === 'undefined') return;
+    const clean = roomCode.toLowerCase();
+    const list = this.loadJoinedRooms();
+    if (!list.includes(clean)) {
+      try {
+        sessionStorage.setItem(this.JOINED_ROOMS_KEY, JSON.stringify([...list, clean]));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  private clearJoinConfirmed(roomCode: string) {
+    if (typeof window === 'undefined') return;
+    const clean = roomCode.toLowerCase();
+    try {
+      const next = this.loadJoinedRooms().filter(c => c !== clean);
+      sessionStorage.setItem(this.JOINED_ROOMS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private clearTransition() {
+    if (this.transitionTimer) {
+      clearTimeout(this.transitionTimer);
+      this.transitionTimer = null;
+    }
+    this.roomTransitionState.set('idle');
+  }
 
   // Active view: 'home' | 'room' | 'not-found'
   readonly currentView = computed<'home' | 'room' | 'not-found'>(() => {
@@ -172,38 +234,107 @@ export class RoomStoreService {
     const clean = code.trim().toLowerCase().replace(/^#/, '');
     if (!clean) return false;
 
+    this.clearTransition();
     this.notFoundState.set(null);
+
+    const existing = this.rooms().find(r => r.code.toLowerCase() === clean);
+
+    // If user already confirmed joining this room in this tab (e.g. refresh or host), enter immediately
+    if (this.hasConfirmedJoin(clean) || this.activeRoom()?.code === clean) {
+      return this.enterConfirmedRoom(clean);
+    }
+
+    // If room is already known locally, prompt right away for anonymous vs custom name
+    if (existing) {
+      this.pendingCheckCode = null;
+      this.pendingJoinPrompt.set({ code: existing.code, name: existing.name });
+      return true;
+    }
+
+    // Otherwise check with backend first so invalid room codes fail cleanly with a toast
+    this.pendingCheckCode = clean;
+    if (this.wsService.isConnected()) {
+      this.wsService.send('check_room', { roomCode: clean });
+    } else if (this.wsService.status() === 'disconnected') {
+      this.toastService.error(`Unable to connect right now. Trying to reach #${clean}...`, 3000);
+    }
+    return true;
+  }
+
+  shuffleAnonymousIdentity(): SessionParticipant {
+    const next = generateRandomParticipant(this.participant().id);
+    saveSessionParticipant(next);
+    this.participant.set(next);
+    return next;
+  }
+
+  confirmJoin(mode: 'anonymous' | 'named', customName = ''): boolean {
+    const prompt = this.pendingJoinPrompt();
+    if (!prompt) return false;
+
+    const current = this.participant();
+    if (mode === 'anonymous') {
+      // Ensure random alias if user previously entered a custom name
+      const looksRandom = /^[A-Z][a-z]+\s#\d{2}$/.test(current.name);
+      const anon = looksRandom ? current : generateRandomParticipant(current.id);
+      saveSessionParticipant(anon);
+      this.participant.set(anon);
+    } else {
+      const cleanName = customName.trim().slice(0, 32);
+      if (cleanName) {
+        const named: SessionParticipant = {
+          id: current.id,
+          name: cleanName,
+          colorSeed: `${cleanName}-${current.id.slice(-3)}`
+        };
+        saveSessionParticipant(named);
+        this.participant.set(named);
+      }
+    }
+
+    this.markJoinConfirmed(prompt.code);
+    this.pendingJoinPrompt.set(null);
+    return this.enterConfirmedRoom(prompt.code);
+  }
+
+  cancelJoinPrompt() {
+    this.pendingJoinPrompt.set(null);
+    this.pendingCheckCode = null;
+    if (!this.activeRoom()) {
+      this.persistActiveRoom(null);
+    }
+  }
+
+  private enterConfirmedRoom(clean: string): boolean {
     const isHost = this.hasHostKey(clean);
     const hostKey = this.getHostKey(clean);
-
-    // Check if room exists in current state or request from backend
+    const me = this.participant();
     const existing = this.rooms().find(r => r.code.toLowerCase() === clean);
+
     if (existing) {
       this.pendingJoinCode = null;
       this.persistActiveRoom(existing.code);
       this.activeRoom.set({
         ...existing,
-        participants: existing.participants?.length ? existing.participants : [this.participant]
+        participants: existing.participants?.length ? existing.participants : [me]
       });
       this.isCreatorMode.set(isHost);
       playRoomEntrySound();
       if (this.wsService.isConnected()) {
         this.wsService.send('sync_state', {
           roomCode: existing.code,
-          participant: this.participant,
+          participant: me,
           hostKey
         });
       }
       return true;
     }
 
-    // Request room state from backend before switching views (avoids flashing missing rooms)
     this.pendingJoinCode = clean;
-
     if (this.wsService.isConnected()) {
       this.wsService.send('sync_state', {
         roomCode: clean,
-        participant: this.participant,
+        participant: me,
         hostKey
       });
     } else if (this.wsService.status() === 'disconnected') {
@@ -226,8 +357,9 @@ export class RoomStoreService {
       .replace(/(^-|-$)/g, '') || 'room-' + Math.floor(Math.random() * 899 + 100);
 
     const hostAlias = host.trim() || 'Host';
+    const me = this.participant();
     const creatorParticipant: RoomParticipant = {
-      ...this.participant,
+      ...me,
       name: hostAlias
     };
 
@@ -256,6 +388,7 @@ export class RoomStoreService {
     if (sent) {
       this.notFoundState.set(null);
       this.pendingCreateCode = newRoom.code;
+      this.markJoinConfirmed(newRoom.code);
       this.persistActiveRoom(newRoom.code);
       this.rooms.update(prev => [newRoom, ...prev.filter(r => r.code !== newRoom.code)]);
       this.activeRoom.set(newRoom);
@@ -277,7 +410,7 @@ export class RoomStoreService {
     const item: LiveReaction = {
       id: `rx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       reaction,
-      author: this.participant.name
+      author: this.participant().name
     };
     this.pushReaction(item);
     playPopSound();
@@ -314,21 +447,38 @@ export class RoomStoreService {
 
   leaveRoom() {
     const current = this.activeRoom();
-    if (current) {
-      if (this.wsService.isConnected()) {
-        this.wsService.send('leave_room', { roomCode: current.code });
-      }
-      // Clear per-tab host key on explicit exit so rejoining defaults to Attendee unless Host Passcode is re-entered
-      this.removeHostKey(current.code);
+    if (!current) {
+      this.clearTransition();
+      this.pendingJoinCode = null;
+      this.notFoundState.set(null);
+      this.isCreatorMode.set(false);
+      this.persistActiveRoom(null);
+      return;
     }
-    this.pendingJoinCode = null;
-    this.notFoundState.set(null);
-    this.activeRoom.set(null);
-    this.isCreatorMode.set(false);
-    this.persistActiveRoom(null);
+
+    if (this.roomTransitionState() !== 'idle') return;
+
     if (this.wsService.isConnected()) {
-      this.fetchRooms();
+      this.wsService.send('leave_room', { roomCode: current.code });
     }
+    // Clear per-tab host & join confirmation on explicit exit so rejoining prompts cleanly again
+    this.removeHostKey(current.code);
+    this.clearJoinConfirmed(current.code);
+    playRoomExitSound();
+    this.roomTransitionState.set('exiting');
+
+    this.transitionTimer = setTimeout(() => {
+      this.transitionTimer = null;
+      this.pendingJoinCode = null;
+      this.notFoundState.set(null);
+      this.activeRoom.set(null);
+      this.isCreatorMode.set(false);
+      this.roomTransitionState.set('idle');
+      this.persistActiveRoom(null);
+      if (this.wsService.isConnected()) {
+        this.fetchRooms();
+      }
+    }, 180);
   }
 
   dismissNotFound() {
@@ -350,14 +500,28 @@ export class RoomStoreService {
           this.rooms.set(msg.payload.rooms);
           this.roomError.set(null);
         }
-        // Re-sync active or pending room state automatically on connection or reconnect
+        // Re-sync active/pending room or check unconfirmed deep-link room on connect
         const targetCode = this.activeRoom()?.code || this.pendingJoinCode;
         if (targetCode && targetCode !== this.pendingCreateCode) {
           this.wsService.send('sync_state', {
             roomCode: targetCode,
-            participant: this.participant,
+            participant: this.participant(),
             hostKey: this.getHostKey(targetCode)
           });
+        } else if (this.pendingCheckCode) {
+          this.wsService.send('check_room', { roomCode: this.pendingCheckCode });
+        }
+        break;
+      }
+      case 'room_checked': {
+        const room = msg.payload?.room as Room | undefined;
+        this.pendingCheckCode = null;
+        if (room && room.code) {
+          this.rooms.update(list => {
+            const exists = list.some(r => r.code === room.code);
+            return exists ? list.map(r => r.code === room.code ? room : r) : [room, ...list];
+          });
+          this.pendingJoinPrompt.set({ code: room.code, name: room.name });
         }
         break;
       }
@@ -469,12 +633,20 @@ export class RoomStoreService {
         const { roomCode } = msg.payload || {};
         if (roomCode) {
           this.removeHostKey(roomCode);
+          this.clearJoinConfirmed(roomCode);
           this.rooms.update(list => list.filter(r => r.code !== roomCode));
           if (this.activeRoom()?.code === roomCode) {
-            this.activeRoom.set(null);
-            this.isCreatorMode.set(false);
-            this.persistActiveRoom(null);
-            this.toastService.info(`Room #${roomCode} has ended. The room code is now free for reuse.`);
+            this.clearTransition();
+            playRoomCloseSound();
+            this.roomTransitionState.set('closing');
+            this.transitionTimer = setTimeout(() => {
+              this.transitionTimer = null;
+              this.activeRoom.set(null);
+              this.isCreatorMode.set(false);
+              this.roomTransitionState.set('idle');
+              this.persistActiveRoom(null);
+              this.toastService.info(`Room #${roomCode} has closed.`);
+            }, 250);
           }
         }
         break;
@@ -490,8 +662,10 @@ export class RoomStoreService {
           this.persistActiveRoom(null);
         }
         if (msg.payload?.code === 'ROOM_NOT_FOUND') {
-          const missingCode = msg.payload?.roomCode || this.activeRoom()?.code || this.pendingJoinCode || '';
+          const missingCode = msg.payload?.roomCode || this.activeRoom()?.code || this.pendingJoinCode || this.pendingCheckCode || '';
           this.pendingJoinCode = null;
+          this.pendingCheckCode = null;
+          this.pendingJoinPrompt.set(null);
           this.activeRoom.set(null);
           this.isCreatorMode.set(false);
           this.notFoundState.set(null);
