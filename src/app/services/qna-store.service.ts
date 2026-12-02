@@ -164,7 +164,7 @@ export class QnaStoreService {
     const newQuestion: Question = {
       id: 'q-' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
       roomCode: currentRoom.code,
-      author: author.trim() || this.roomStore.participant.name,
+      author: author.trim() || this.roomStore.participant().name,
       content: trimmed,
       category,
       upvotes: 1,
@@ -324,6 +324,7 @@ export class QnaStoreService {
     const updatedVotes = { ...this.userPollVotes(), [activePoll.id]: optionId };
     this.userPollVotes.set(updatedVotes);
     this.savePollVotes(updatedVotes);
+    playPopSound();
 
     this.polls.update(list =>
       list.map(p => {
