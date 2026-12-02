@@ -60,32 +60,33 @@ import { ToastService } from '../../services/toast.service';
       height: 8px;
       border-radius: 50%;
       flex-shrink: 0;
-      background-color: var(--text-faint);
+      background-color: var(--accent-blue);
     }
 
     .toast-success .toast-indicator {
-      background-color: #10B981;
+      background-color: var(--accent-blue);
     }
 
     .toast-error {
-      background: #7F1D1D;
-      border-color: #991B1B;
-      box-shadow: 0 10px 28px rgba(127, 29, 29, 0.28);
+      background: #FFFFFF;
+      border: 1.5px solid #18181B;
+      box-shadow: 0 10px 28px rgba(9, 9, 11, 0.14);
 
       .toast-indicator {
-        background-color: #FCA5A5;
+        background-color: #18181B;
       }
 
       .toast-message {
-        color: #FEF2F2;
+        color: #09090B;
+        font-weight: 600;
       }
 
       .toast-close {
-        color: #FECACA;
+        color: #52525B;
 
         &:hover {
-          background-color: rgba(255, 255, 255, 0.14);
-          color: #FFFFFF;
+          background-color: #F4F4F5;
+          color: #09090B;
         }
       }
     }
@@ -111,6 +112,16 @@ import { ToastService } from '../../services/toast.service';
       &:hover {
         background-color: var(--bg-subtle);
         color: var(--text-main);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .toast-container {
+        top: 14px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-width: none;
       }
     }
   `]
