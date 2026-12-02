@@ -222,6 +222,19 @@ import { QuestionFilter, QuestionSort } from '../../models/qna.model';
         border-color: var(--border-focus);
       }
     }
+
+    @media (max-width: 768px) {
+      .controls-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .tabs-scroll {
+        max-width: 100%;
+      }
+      .sort-select {
+        width: 100%;
+      }
+    }
   `]
 })
 export class FilterBarComponent {
