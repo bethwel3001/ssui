@@ -5,16 +5,16 @@ export interface AvatarStyle {
 }
 
 const AVATAR_PALETTES: AvatarStyle[] = [
-  { bg: '#EEF2FF', text: '#3730A3', border: '#C7D2FE' }, // Indigo
-  { bg: '#ECFDF5', text: '#065F46', border: '#A7F3D0' }, // Emerald
-  { bg: '#FFFBEB', text: '#92400E', border: '#FDE68A' }, // Amber
-  { bg: '#FDF2F8', text: '#9D174D', border: '#FBCFE8' }, // Rose
-  { bg: '#EFF6FF', text: '#1E40AF', border: '#BFDBFE' }, // Blue
-  { bg: '#F5F3FF', text: '#5B21B6', border: '#DDD6FE' }, // Violet
-  { bg: '#FFF7ED', text: '#9A3412', border: '#FED7AA' }, // Orange
-  { bg: '#ECFEFF', text: '#155E75', border: '#A5F3FC' }, // Cyan
-  { bg: '#F7FEE7', text: '#3F6212', border: '#D9F99D' }, // Lime
-  { bg: '#FEF2F2', text: '#991B1B', border: '#FECACA' }  // Red
+  { bg: '#2563EB', text: '#FFFFFF', border: '#1D4ED8' }, // Cobalt Blue
+  { bg: '#EFF6FF', text: '#1D4ED8', border: '#BFDBFE' }, // Ice Blue
+  { bg: '#09090B', text: '#FFFFFF', border: '#27272A' }, // Pitch Black
+  { bg: '#F4F4F5', text: '#18181B', border: '#D4D4D8' }, // Crisp Gray
+  { bg: '#1D4ED8', text: '#FFFFFF', border: '#1E40AF' }, // Royal Blue
+  { bg: '#E0F2FE', text: '#0369A1', border: '#BAE6FD' }, // Sky Tint
+  { bg: '#3F3F46', text: '#FFFFFF', border: '#27272A' }, // Charcoal Gray
+  { bg: '#DBEAFE', text: '#1E3A8A', border: '#93C5FD' }, // Powder Blue
+  { bg: '#1E293B', text: '#F8FAFC', border: '#0F172A' }, // Deep Slate
+  { bg: '#FFFFFF', text: '#09090B', border: '#A1A1AA' }  // Crisp White
 ];
 
 const GUEST_ADJECTIVES = [
@@ -56,6 +56,25 @@ export interface SessionParticipant {
 
 const PARTICIPANT_STORAGE_KEY = 'ssui_session_participant';
 
+export function generateRandomParticipant(existingId?: string): SessionParticipant {
+  const randNum = Math.floor(10 + Math.random() * 89);
+  const adj = GUEST_ADJECTIVES[Math.floor(Math.random() * GUEST_ADJECTIVES.length)];
+  return {
+    id: existingId || 'p-' + Math.random().toString(36).slice(2, 9),
+    name: `${adj} #${randNum}`,
+    colorSeed: `${adj}-${randNum}-${Math.random().toString(36).slice(2, 6)}`
+  };
+}
+
+export function saveSessionParticipant(participant: SessionParticipant): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(PARTICIPANT_STORAGE_KEY, JSON.stringify(participant));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 /**
  * Generates or loads a random participant identity (avatar seed + guest alias)
  * per browser tab so live room presence avatars look vibrant and distinct.
@@ -69,25 +88,13 @@ export function getOrCreateSessionParticipant(): SessionParticipant {
     const raw = sessionStorage.getItem(PARTICIPANT_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed?.id && parsed?.colorSeed) return parsed;
+      if (parsed?.id && parsed?.colorSeed && parsed?.name) return parsed;
     }
   } catch {
     // Regenerate on parse error
   }
 
-  const randNum = Math.floor(10 + Math.random() * 89);
-  const adj = GUEST_ADJECTIVES[Math.floor(Math.random() * GUEST_ADJECTIVES.length)];
-  const participant: SessionParticipant = {
-    id: 'p-' + Math.random().toString(36).slice(2, 9),
-    name: `${adj} #${randNum}`,
-    colorSeed: `${adj}-${randNum}-${Math.random().toString(36).slice(2, 6)}`
-  };
-
-  try {
-    sessionStorage.setItem(PARTICIPANT_STORAGE_KEY, JSON.stringify(participant));
-  } catch {
-    // Ignore storage quota errors
-  }
-
+  const participant = generateRandomParticipant();
+  saveSessionParticipant(participant);
   return participant;
 }
