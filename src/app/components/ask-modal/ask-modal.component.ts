@@ -2,6 +2,7 @@ import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { QnaStoreService } from '../../services/qna-store.service';
+import { RoomStoreService } from '../../services/room-store.service';
 import { Question } from '../../models/qna.model';
 
 @Component({
@@ -58,7 +59,7 @@ import { Question } from '../../models/qna.model';
               type="text" 
               [(ngModel)]="author" 
               name="author"
-              placeholder="Your name or handle"
+              [placeholder]="'Leave blank to post as ' + roomStore.participant().name"
               class="input" />
           </div>
 
@@ -244,10 +245,32 @@ import { Question } from '../../models/qna.model';
         cursor: not-allowed;
       }
     }
+
+    @media (max-width: 640px) {
+      .modal-backdrop {
+        padding: 12px;
+      }
+      .modal-card {
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+      }
+      .modal-header, .form-body {
+        padding: 16px;
+      }
+      .modal-footer {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-cancel, .btn-submit {
+        width: 100%;
+        text-align: center;
+      }
+    }
   `]
 })
 export class AskModalComponent {
   qnaStore = inject(QnaStoreService);
+  roomStore = inject(RoomStoreService);
 
   @Output() close = new EventEmitter<void>();
 
