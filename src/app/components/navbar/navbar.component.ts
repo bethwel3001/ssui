@@ -44,6 +44,21 @@ import { ToastService } from '../../services/toast.service';
         <!-- Right Action Area -->
         <div class="nav-right">
           @if (roomStore.activeRoom(); as room) {
+            <button
+              type="button"
+              class="btn-qr-nav"
+              (click)="roomStore.showQrModal.set(true)"
+              title="Show Scan-to-Join QR Code">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M20 14v3"></path>
+                <path d="M14 20h7"></path>
+              </svg>
+              <span>QR</span>
+            </button>
             <button type="button" class="btn-copy-nav" (click)="copyInvite(room.code)" title="Copy direct room invite link">
               <span>Invite</span>
             </button>
@@ -209,6 +224,28 @@ import { ToastService } from '../../services/toast.service';
       }
     }
 
+    .btn-qr-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: var(--radius-full);
+      background-color: var(--accent-blue-soft);
+      border: 1px solid var(--accent-blue-border);
+      color: var(--accent-blue-hover);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.14s var(--ease-spring);
+
+      &:hover {
+        background-color: #DBEAFE;
+      }
+
+      &:active {
+        transform: scale(0.95);
+      }
+    }
+
     .btn-copy-nav {
       padding: 6px 13px;
       border-radius: var(--radius-full);
@@ -288,6 +325,7 @@ import { ToastService } from '../../services/toast.service';
       .nav-right {
         gap: 6px;
       }
+      .btn-qr-nav,
       .btn-copy-nav,
       .btn-exit,
       .btn-pill-action {
