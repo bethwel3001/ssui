@@ -6,15 +6,15 @@ export interface AvatarStyle {
 
 const AVATAR_PALETTES: AvatarStyle[] = [
   { bg: '#2563EB', text: '#FFFFFF', border: '#1D4ED8' }, // Cobalt Blue
-  { bg: '#EFF6FF', text: '#1D4ED8', border: '#BFDBFE' }, // Ice Blue
-  { bg: '#09090B', text: '#FFFFFF', border: '#27272A' }, // Pitch Black
-  { bg: '#F4F4F5', text: '#18181B', border: '#D4D4D8' }, // Crisp Gray
-  { bg: '#1D4ED8', text: '#FFFFFF', border: '#1E40AF' }, // Royal Blue
-  { bg: '#E0F2FE', text: '#0369A1', border: '#BAE6FD' }, // Sky Tint
-  { bg: '#3F3F46', text: '#FFFFFF', border: '#27272A' }, // Charcoal Gray
-  { bg: '#DBEAFE', text: '#1E3A8A', border: '#93C5FD' }, // Powder Blue
-  { bg: '#1E293B', text: '#F8FAFC', border: '#0F172A' }, // Deep Slate
-  { bg: '#FFFFFF', text: '#09090B', border: '#A1A1AA' }  // Crisp White
+  { bg: '#059669', text: '#FFFFFF', border: '#047857' }, // Emerald
+  { bg: '#4F46E5', text: '#FFFFFF', border: '#4338CA' }, // Electric Indigo
+  { bg: '#0284C7', text: '#FFFFFF', border: '#0369A1' }, // Sky Blue
+  { bg: '#7C3AED', text: '#FFFFFF', border: '#6D28D9' }, // Vivid Violet
+  { bg: '#0D9488', text: '#FFFFFF', border: '#0F766E' }, // Teal
+  { bg: '#18181B', text: '#FFFFFF', border: '#27272A' }, // Charcoal Black
+  { bg: '#DBEAFE', text: '#1E40AF', border: '#93C5FD' }, // Soft Blue
+  { bg: '#334155', text: '#FFFFFF', border: '#1E293B' }, // Slate
+  { bg: '#F1F5F9', text: '#0F172A', border: '#CBD5E1' }  // Crisp Gray
 ];
 
 const GUEST_ADJECTIVES = [
@@ -38,14 +38,9 @@ export function getAvatarStyle(seed: string): AvatarStyle {
   return AVATAR_PALETTES[idx];
 }
 
-export function getAvatarInitials(name: string): string {
-  const clean = (name || '?').trim();
-  if (!clean) return '?';
-  const parts = clean.split(/\s+/);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return clean.slice(0, 2).toUpperCase();
+export function getAvatarCharacterIndex(seed: string): number {
+  const normalized = (seed || 'guest').trim().toLowerCase();
+  return hashString(normalized) % 10;
 }
 
 export interface SessionParticipant {
