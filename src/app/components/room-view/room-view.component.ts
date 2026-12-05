@@ -5,11 +5,11 @@ import { RoomStoreService, LiveReaction } from '../../services/room-store.servic
 import { QnaStoreService } from '../../services/qna-store.service';
 import { WebSocketService } from '../../services/websocket.service';
 import { ToastService } from '../../services/toast.service';
-import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 import { isSoundMuted, setSoundMuted } from '../../utils/sound.util';
 import { FilterBarComponent } from '../filter-bar/filter-bar.component';
 import { QuestionCardComponent } from '../question-card/question-card.component';
 import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
+import { CartoonAvatarComponent } from '../cartoon-avatar/cartoon-avatar.component';
 
 @Component({
   selector: 'app-room-view',
@@ -19,7 +19,8 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
     FormsModule,
     FilterBarComponent,
     QuestionCardComponent,
-    PollWidgetComponent
+    PollWidgetComponent,
+    CartoonAvatarComponent
   ],
   template: `
     @if (roomStore.activeRoom(); as room) {
@@ -85,28 +86,56 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
             <p class="room-description">{{ room.description }}</p>
           }
 
-          <div class="room-bottom-row">
-            <div class="presence-and-reactions">
+          <!-- Kahoot-Style Dynamic Lobby Stage (Big avatars when few, scales down with crowd + live join callouts) -->
+          @if (room.participants?.length || roomStore.recentJoinAlerts().length) {
+            <div class="crowd-stage" [attr.data-tier]="crowdTier(room.activeCount || room.participants?.length || 1)">
               @if (room.participants?.length) {
-                <div class="avatar-stack" title="Participants currently in room">
-                  @for (person of room.participants!.slice(0, 6); track person.id; let i = $index) {
-                    @let pStyle = participantAvatar(person.colorSeed);
-                    <span
-                      class="presence-avatar"
-                      [style.animation-delay.ms]="i * 45"
-                      [style.background-color]="pStyle.bg"
-                      [style.color]="pStyle.text"
-                      [style.border-color]="pStyle.border"
-                      [title]="person.name">
-                      {{ participantInitials(person.name) }}
-                    </span>
+                <div class="avatar-stage" title="Participants currently in room">
+                  @for (person of visibleParticipants(room); track person.id; let i = $index) {
+                    @let isFresh = roomStore.freshlyJoinedIds().has(person.id);
+                    <div class="player-tile" [class.just-joined]="isFresh">
+                      <span
+                        class="presence-avatar"
+                        [style.animation-delay.ms]="i * 40"
+                        [title]="person.name">
+                        <app-cartoon-avatar
+                          [seed]="person.colorSeed"
+                          [name]="person.name">
+                        </app-cartoon-avatar>
+                      </span>
+                      @if (showAvatarNames(room)) {
+                        <span class="player-name">{{ person.name }}</span>
+                      }
+                    </div>
                   }
-                  @if ((room.activeCount || 0) > 6) {
-                    <span class="presence-more">+{{ (room.activeCount || 0) - 6 }}</span>
+                  @if ((room.activeCount || 0) > maxVisibleAvatars(room)) {
+                    <span class="presence-more">+{{ (room.activeCount || 0) - maxVisibleAvatars(room) }}</span>
                   }
                 </div>
               }
 
+              @if (roomStore.recentJoinAlerts().length) {
+                <div class="join-callouts" aria-live="polite">
+                  @for (alert of roomStore.recentJoinAlerts(); track alert.id) {
+                    <div class="join-callout-pill">
+                      <span class="callout-dot">
+                        <app-cartoon-avatar
+                          [seed]="alert.participant.colorSeed"
+                          [name]="alert.participant.name">
+                        </app-cartoon-avatar>
+                      </span>
+                      <span class="callout-text">
+                        <strong>{{ alert.participant.name }}</strong> {{ alert.phrase }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <div class="room-bottom-row">
+            <div class="presence-and-reactions">
               <div class="reaction-bar">
                 <button type="button" class="rx-pill" (click)="react('clap')" title="Agree">Agree</button>
                 <button type="button" class="rx-pill" (click)="react('insight')" title="Insightful">Insight</button>
@@ -424,33 +453,119 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       flex-wrap: wrap;
     }
 
-    .avatar-stack {
+    /* Dynamic Kahoot-style Crowd Stage */
+    .crowd-stage {
+      --av-size: 58px;
+      --av-font: 18px;
+      --av-gap: 16px;
       display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+
+      &[data-tier='small'] { --av-size: 44px; --av-font: 14px; --av-gap: 12px; }
+      &[data-tier='medium'] { --av-size: 34px; --av-font: 11px; --av-gap: 8px; }
+      &[data-tier='crowd'] {
+        --av-size: 28px;
+        --av-font: 10px;
+        --av-gap: 0px;
+        .player-tile + .player-tile, .presence-more { margin-left: -7px; }
+      }
+    }
+
+    .avatar-stage {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: var(--av-gap);
+    }
+
+    .player-tile {
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      gap: 5px;
+      min-width: 0;
     }
 
     .presence-avatar, .presence-more {
-      width: 28px;
-      height: 28px;
+      width: var(--av-size);
+      height: var(--av-size);
+      font-size: var(--av-font);
       border-radius: 50%;
       border: 2px solid var(--bg-surface);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
       font-weight: 800;
-      margin-left: -7px;
       animation: avatarPopIn 0.34s var(--ease-spring) both;
-      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.08);
+      box-shadow: 0 3px 10px rgba(9, 9, 11, 0.12);
+      transition: width 0.25s var(--ease-spring), height 0.25s var(--ease-spring), font-size 0.2s ease;
+    }
 
-      &:first-child {
-        margin-left: 0;
-      }
+    .player-tile.just-joined .presence-avatar {
+      animation: kahootPlayerDrop 0.48s var(--ease-spring) both, kahootJoinRing 1.1s ease-out 0.12s 1;
+    }
+
+    .player-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
     }
 
     .presence-more {
-      background-color: var(--bg-subtle);
+      background: var(--bg-subtle);
       color: var(--text-main);
+    }
+
+    .join-callouts {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .join-callout-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px 4px 5px;
+      border-radius: var(--radius-full);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--accent-blue-border);
+      box-shadow: var(--shadow-sm);
+      animation: kahootSpotlightIn 0.3s var(--ease-spring) both;
+    }
+
+    .callout-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .callout-text {
+      font-size: 12px;
+      color: var(--text-muted);
+
+      strong {
+        color: var(--text-main);
+        font-weight: 700;
+      }
     }
 
     .reaction-bar {
@@ -600,58 +715,36 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       }
     }
 
-    .btn-primary-sm {
-      padding: 7px 14px;
+    .btn-primary-sm, .btn-outline-sm, .btn-end-sm, .btn-end-confirm {
+      padding: 6px 13px;
       border-radius: var(--radius-full);
       font-size: 12px;
       font-weight: 600;
-      background-color: var(--accent-blue);
+    }
+
+    .btn-primary-sm {
+      background: var(--accent-blue);
       color: var(--text-white);
-
-      &:hover:not([disabled]) {
-        background-color: var(--accent-blue-hover);
-      }
-
-      &[disabled] {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
+      &:hover:not([disabled]) { background: var(--accent-blue-hover); }
+      &[disabled] { opacity: 0.45; cursor: not-allowed; }
     }
 
     .btn-outline-sm {
-      padding: 6px 13px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      background-color: var(--bg-surface);
+      background: var(--bg-surface);
       color: var(--text-main);
       border: 1px solid var(--border-subtle);
-
-      &:hover {
-        background-color: var(--bg-subtle);
-      }
+      &:hover { background: var(--bg-subtle); }
     }
 
     .btn-end-sm {
-      padding: 6px 13px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
       color: var(--text-main);
       border: 1px solid #D4D4D8;
-      background-color: var(--bg-subtle);
-
-      &:hover {
-        background-color: #E4E4E7;
-      }
+      background: var(--bg-subtle);
+      &:hover { background: #E4E4E7; }
     }
 
     .btn-end-confirm {
-      padding: 6px 13px;
-      border-radius: var(--radius-full);
-      font-size: 12px;
-      font-weight: 600;
-      background-color: var(--accent-black);
+      background: var(--accent-black);
       color: var(--text-white);
 
       &:hover {
@@ -772,6 +865,10 @@ import { PollWidgetComponent } from '../poll-widget/poll-widget.component';
       .room-card-header {
         padding: 16px;
       }
+      .crowd-stage[data-tier='solo'] {
+        --av-size: 48px;
+        --av-gap: 12px;
+      }
       .room-bottom-row {
         flex-direction: column;
         align-items: stretch;
@@ -873,12 +970,25 @@ export class RoomViewComponent {
     this.showPollComposer.set(false);
   }
 
-  participantAvatar(seed: string) {
-    return getAvatarStyle(seed);
+  crowdTier(count: number): 'solo' | 'small' | 'medium' | 'crowd' {
+    if (count <= 3) return 'solo';
+    if (count <= 8) return 'small';
+    if (count <= 16) return 'medium';
+    return 'crowd';
   }
 
-  participantInitials(name: string): string {
-    return getAvatarInitials(name);
+  maxVisibleAvatars(room: { activeCount?: number; participants?: unknown[] }): number {
+    const count = room.activeCount || room.participants?.length || 1;
+    return count <= 16 ? 12 : 10;
+  }
+
+  visibleParticipants<T>(room: { activeCount?: number; participants?: T[] }): T[] {
+    return (room.participants || []).slice(0, this.maxVisibleAvatars(room));
+  }
+
+  showAvatarNames(room: { activeCount?: number; participants?: unknown[] }): boolean {
+    const tier = this.crowdTier(room.activeCount || room.participants?.length || 1);
+    return tier === 'solo' || tier === 'small';
   }
 
   react(reaction: LiveReaction['reaction']) {
