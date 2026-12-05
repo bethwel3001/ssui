@@ -3,12 +3,12 @@ import { CommonModule } from '@angular/common';
 import { Question } from '../../models/qna.model';
 import { QnaStoreService } from '../../services/qna-store.service';
 import { RoomStoreService } from '../../services/room-store.service';
-import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
+import { CartoonAvatarComponent } from '../cartoon-avatar/cartoon-avatar.component';
 
 @Component({
   selector: 'app-question-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CartoonAvatarComponent],
   template: `
     <article class="card" [class.pinned]="question.isPinned" [class.answered]="question.isAnswered">
       <div class="card-inner">
@@ -30,13 +30,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
         <div class="card-content">
           <div class="meta-row">
             <div class="author-meta">
-              @let av = avatarStyle();
-              <span
-                class="avatar"
-                [style.background-color]="av.bg"
-                [style.color]="av.text"
-                [style.border-color]="av.border">
-                {{ initials() }}
+              <span class="avatar">
+                <app-cartoon-avatar [seed]="question.author" [name]="question.author"></app-cartoon-avatar>
               </span>
               <span class="author-name">{{ question.author }}</span>
               <span class="dot">•</span>
@@ -373,14 +368,6 @@ export class QuestionCardComponent {
 
   qnaStore = inject(QnaStoreService);
   roomStore = inject(RoomStoreService);
-
-  avatarStyle() {
-    return getAvatarStyle(this.question.author);
-  }
-
-  initials(): string {
-    return getAvatarInitials(this.question.author);
-  }
 
   hasVoted(): boolean {
     return this.qnaStore.userUpvotedIds().has(this.question.id);
