@@ -176,6 +176,48 @@ input, textarea, select {
   }
 }
 
+@keyframes kahootPlayerDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.25) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.16) rotate(3deg);
+  }
+  82% {
+    transform: translateY(-1px) scale(0.96) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes kahootSpotlightIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.84);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kahootJoinRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
+  }
+}
+
 .animate-view {
   animation: viewFadeIn 0.22s var(--ease-spring) forwards;
 }
