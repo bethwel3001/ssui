@@ -45,7 +45,7 @@ export class WebSocketService {
   private loadEndpoint(): string {
     if (typeof window === 'undefined') return '';
     const saved = localStorage.getItem(this.STORAGE_KEY);
-    return saved !== null ? saved : this.getDefaultWsEndpoint();
+    return saved && this.isValidEndpoint(saved) ? saved : this.getDefaultWsEndpoint();
   }
 
   saveEndpoint(url: string) {
