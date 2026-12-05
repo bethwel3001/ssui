@@ -10,6 +10,7 @@ import { AskModalComponent } from './components/ask-modal/ask-modal.component';
 import { CreateRoomModalComponent } from './components/create-room-modal/create-room-modal.component';
 import { AwsSettingsModalComponent } from './components/aws-settings-modal/aws-settings-modal.component';
 import { JoinRoomModalComponent } from './components/join-room-modal/join-room-modal.component';
+import { InviteQrModalComponent } from './components/invite-qr-modal/invite-qr-modal.component';
 import { RoomStoreService } from './services/room-store.service';
 
 @Component({
@@ -26,7 +27,8 @@ import { RoomStoreService } from './services/room-store.service';
     AskModalComponent,
     CreateRoomModalComponent,
     AwsSettingsModalComponent,
-    JoinRoomModalComponent
+    JoinRoomModalComponent,
+    InviteQrModalComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'
@@ -47,6 +49,7 @@ export class App implements OnDestroy {
         this.showAskModal() ||
         this.showCreateModal() ||
         this.showSettings() ||
+        this.roomStore.showQrModal() ||
         Boolean(this.roomStore.pendingJoinPrompt());
       document.body.style.overflow = anyModalOpen ? 'hidden' : '';
     });
