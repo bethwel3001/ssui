@@ -12,6 +12,7 @@ import {
   playRoomEntrySound,
   playRoomExitSound,
   playRoomCloseSound,
+  playParticipantJoinSound,
   playPopSound
 } from '../utils/sound.util';
 
@@ -19,6 +20,12 @@ export interface LiveReaction {
   id: string;
   reaction: 'clap' | 'insight' | 'spark';
   author: string;
+}
+
+export interface JoinAlert {
+  id: string;
+  participant: RoomParticipant;
+  phrase: string;
 }
 
 export interface NotFoundState {
@@ -42,6 +49,9 @@ export class RoomStoreService {
   readonly notFoundState = signal<NotFoundState | null>(null);
   readonly roomTransitionState = signal<'idle' | 'exiting' | 'closing'>('idle');
   readonly pendingJoinPrompt = signal<{ code: string; name?: string } | null>(null);
+  readonly showQrModal = signal<boolean>(false);
+  readonly recentJoinAlerts = signal<JoinAlert[]>([]);
+  readonly freshlyJoinedIds = signal<Set<string>>(new Set());
   readonly recentReactions = signal<LiveReaction[]>([]);
   readonly selectedCategory = signal<'All' | 'Tech' | 'Product' | 'Community'>('All');
   readonly openRoomsCount = computed(() => this.rooms().filter(r => r.isQaOpen).length);
@@ -49,6 +59,14 @@ export class RoomStoreService {
   private readonly HOST_KEYS_STORAGE = 'ssui_host_keys';
   private readonly ACTIVE_ROOM_KEY = 'ssui_active_room';
   private readonly JOINED_ROOMS_KEY = 'ssui_joined_rooms';
+  private readonly JOIN_PHRASES = [
+    'joined!',
+    'hopped in!',
+    'stopped by!',
+    'slid in!',
+    'showed up!',
+    'is in the room!'
+  ];
   readonly hostKeys = signal<Record<string, string>>(this.loadHostKeys());
   readonly participant = signal<SessionParticipant>(getOrCreateSessionParticipant());
   private pendingCreateCode: string | null = null;
@@ -255,8 +273,10 @@ export class RoomStoreService {
     this.pendingCheckCode = clean;
     if (this.wsService.isConnected()) {
       this.wsService.send('check_room', { roomCode: clean });
-    } else if (this.wsService.status() === 'disconnected') {
-      this.toastService.error(`Unable to connect right now. Trying to reach #${clean}...`, 3000);
+    } else if (this.wsService.status() === 'connecting') {
+      this.toastService.info(`Connecting to server to reach #${clean}...`, 2500);
+    } else {
+      this.toastService.error(`Backend unreachable. Make sure \`npm run server\` is running on localhost:8080.`, 3500);
     }
     return true;
   }
@@ -320,6 +340,7 @@ export class RoomStoreService {
       });
       this.isCreatorMode.set(isHost);
       playRoomEntrySound();
+      this.pushJoinAlert(me, 'joined!');
       if (this.wsService.isConnected()) {
         this.wsService.send('sync_state', {
           roomCode: existing.code,
@@ -394,6 +415,7 @@ export class RoomStoreService {
       this.activeRoom.set(newRoom);
       this.isCreatorMode.set(true);
       playRoomEntrySound();
+      this.pushJoinAlert(creatorParticipant, 'opened the room!');
     }
   }
 
@@ -419,6 +441,36 @@ export class RoomStoreService {
       roomCode: room.code,
       reaction
     });
+  }
+
+  private pushJoinAlert(participant: RoomParticipant, forcedPhrase?: string) {
+    const phrase =
+      forcedPhrase ||
+      this.JOIN_PHRASES[Math.floor(Math.random() * this.JOIN_PHRASES.length)];
+    const id = `jn-${participant.id}-${Date.now().toString(36)}`;
+    this.recentJoinAlerts.update(list => [
+      ...list.filter(item => item.participant.id !== participant.id).slice(-3),
+      { id, participant, phrase }
+    ]);
+
+    this.freshlyJoinedIds.update(prev => {
+      const next = new Set(prev);
+      next.add(participant.id);
+      return next;
+    });
+
+    setTimeout(() => {
+      this.freshlyJoinedIds.update(prev => {
+        if (!prev.has(participant.id)) return prev;
+        const next = new Set(prev);
+        next.delete(participant.id);
+        return next;
+      });
+    }, 1500);
+
+    setTimeout(() => {
+      this.recentJoinAlerts.update(list => list.filter(a => a.id !== id));
+    }, 3600);
   }
 
   private pushReaction(item: LiveReaction) {
@@ -462,6 +514,9 @@ export class RoomStoreService {
       this.wsService.send('leave_room', { roomCode: current.code });
     }
     // Clear per-tab host & join confirmation on explicit exit so rejoining prompts cleanly again
+    this.showQrModal.set(false);
+    this.recentJoinAlerts.set([]);
+    this.freshlyJoinedIds.set(new Set());
     this.removeHostKey(current.code);
     this.clearJoinConfirmed(current.code);
     playRoomExitSound();
@@ -571,6 +626,7 @@ export class RoomStoreService {
             this.activeRoom.set(room);
             if (!wasInRoom) {
               playRoomEntrySound();
+              this.pushJoinAlert(this.participant(), 'joined!');
             }
             if (isHost) {
               this.isCreatorMode.set(true);
@@ -585,11 +641,24 @@ export class RoomStoreService {
       case 'room_presence': {
         const { roomCode, activeCount, participants } = msg.payload || {};
         if (roomCode && typeof activeCount === 'number') {
+          const prevParticipants =
+            this.activeRoom()?.code === roomCode ? this.activeRoom()?.participants || [] : [];
+          const prevIds = new Set(prevParticipants.map(p => p.id));
+
           this.rooms.update(list =>
             list.map(r => r.code === roomCode ? { ...r, activeCount, participants } : r)
           );
           if (this.activeRoom()?.code === roomCode) {
             this.activeRoom.update(r => r ? { ...r, activeCount, participants } : null);
+
+            if (Array.isArray(participants) && prevIds.size > 0) {
+              const myId = this.participant().id;
+              const arrivals = participants.filter((p: RoomParticipant) => p?.id && p.id !== myId && !prevIds.has(p.id));
+              if (arrivals.length > 0) {
+                playParticipantJoinSound();
+                arrivals.forEach((p: RoomParticipant) => this.pushJoinAlert(p));
+              }
+            }
           }
         }
         break;
@@ -636,6 +705,9 @@ export class RoomStoreService {
           this.clearJoinConfirmed(roomCode);
           this.rooms.update(list => list.filter(r => r.code !== roomCode));
           if (this.activeRoom()?.code === roomCode) {
+            this.showQrModal.set(false);
+            this.recentJoinAlerts.set([]);
+            this.freshlyJoinedIds.set(new Set());
             this.clearTransition();
             playRoomCloseSound();
             this.roomTransitionState.set('closing');
