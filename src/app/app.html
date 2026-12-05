@@ -63,3 +63,13 @@
     </app-join-room-modal>
   }
 }
+
+@if (roomStore.showQrModal() && roomStore.activeRoom(); as qrRoom) {
+  @defer (when roomStore.showQrModal()) {
+    <app-invite-qr-modal
+      [roomCode]="qrRoom.code"
+      [activeCount]="qrRoom.activeCount || 1"
+      (close)="roomStore.showQrModal.set(false)">
+    </app-invite-qr-modal>
+  }
+}
