@@ -2,12 +2,12 @@ import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RoomStoreService } from '../../services/room-store.service';
-import { getAvatarInitials, getAvatarStyle } from '../../utils/avatar.util';
+import { CartoonAvatarComponent } from '../cartoon-avatar/cartoon-avatar.component';
 
 @Component({
   selector: 'app-join-room-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CartoonAvatarComponent],
   template: `
     <div class="modal-backdrop" (click)="close.emit()">
       <div class="modal-card animate-view" (click)="$event.stopPropagation()">
@@ -24,13 +24,8 @@ import { getAvatarInitials, getAvatarStyle } from '../../utils/avatar.util';
         <form (ngSubmit)="joinWithInput()" class="form-body">
           <!-- Live Identity Preview -->
           <div class="identity-preview">
-            @let av = previewAvatar();
-            <span
-              class="preview-avatar"
-              [style.background-color]="av.bg"
-              [style.color]="av.text"
-              [style.border-color]="av.border">
-              {{ previewInitials() }}
+            <span class="preview-avatar">
+              <app-cartoon-avatar [seed]="previewSeed()" [name]="previewName()"></app-cartoon-avatar>
             </span>
             <div class="preview-meta">
               <span class="preview-label">Joining as</span>
@@ -320,13 +315,8 @@ export class JoinRoomModalComponent {
     return this.customName.trim() || this.roomStore.participant().name;
   }
 
-  previewAvatar() {
-    const clean = this.customName.trim();
-    return getAvatarStyle(clean || this.roomStore.participant().colorSeed);
-  }
-
-  previewInitials(): string {
-    return getAvatarInitials(this.previewName());
+  previewSeed(): string {
+    return this.customName.trim() || this.roomStore.participant().colorSeed;
   }
 
   shuffleName() {
