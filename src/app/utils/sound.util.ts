@@ -94,6 +94,13 @@ export function playRoomCloseSound(): void {
 }
 
 /**
+ * Plays a playful ascending Kahoot-style pop chime when someone hops into the room.
+ */
+export function playParticipantJoinSound(): void {
+  playNotes([659.25, 880.0], 0.045, 0.13, 'triangle', 0.045);
+}
+
+/**
  * Plays a subtle, swift pop sound on upvotes, reactions, votes, or new questions.
  */
 export function playPopSound(): void {
