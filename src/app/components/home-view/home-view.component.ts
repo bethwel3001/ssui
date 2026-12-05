@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RoomStoreService } from '../../services/room-store.service';
 import { WebSocketService } from '../../services/websocket.service';
 import { Room } from '../../models/room.model';
-import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
+import { CartoonAvatarComponent } from '../cartoon-avatar/cartoon-avatar.component';
 
 @Component({
   selector: 'app-home-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CartoonAvatarComponent],
   template: `
     <div class="home-container animate-view">
       <!-- Full-Height Hero Section -->
@@ -184,13 +184,8 @@ import { getAvatarStyle, getAvatarInitials } from '../../utils/avatar.util';
 
                 <div class="room-footer">
                   <div class="host-info">
-                    @let hostAv = hostAvatar(room.host);
-                    <span
-                      class="host-avatar"
-                      [style.background-color]="hostAv.bg"
-                      [style.color]="hostAv.text"
-                      [style.border-color]="hostAv.border">
-                      {{ hostInitials(room.host) }}
+                    <span class="host-avatar">
+                      <app-cartoon-avatar [seed]="room.host" [name]="room.host"></app-cartoon-avatar>
                     </span>
                     <span class="host-name">Hosted by {{ room.host }}</span>
                   </div>
@@ -843,14 +838,6 @@ export class HomeViewComponent {
       this.roomStore.joinRoom(this.inputCode);
       this.inputCode = '';
     }
-  }
-
-  hostAvatar(host: string) {
-    return getAvatarStyle(host);
-  }
-
-  hostInitials(host: string): string {
-    return getAvatarInitials(host);
   }
 
   retryRooms() {
