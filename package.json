@@ -10,7 +10,10 @@
     "test": "ng test",
     "server": "node server/index.js",
     "build:render": "ng build && node -e \"const fs=require('node:fs');fs.rmSync('server/public',{recursive:true,force:true});fs.cpSync('dist/ssui/browser','server/public',{recursive:true});\"",
-    "start:prod": "npm run build && node server/index.js"
+    "start:prod": "npm run build && node server/index.js",
+    "docker:build": "docker build -t ssui .",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down"
   },
   "private": true,
   "engines": {
