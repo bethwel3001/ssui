@@ -1,0 +1,11 @@
+.git
+.gitignore
+.angular
+.vscode
+node_modules
+server/node_modules
+server/data
+server/public
+dist
+coverage
+*.log
